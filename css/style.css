@@ -738,6 +738,12 @@ input, select { font-size: max(16px, 1rem); }
 /* Icons */
 .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .ic.acc { color: var(--accent); }
+/* 2.5.2: kleine Icons im Text statt Zeichen (★ ✓ ✕ ▾ ↗); Legendenpunkte als Fläche */
+.ic.inl { display: inline-block; width: 1em; height: 1em; vertical-align: -0.14em; stroke-width: 2.2; }
+.ic.filled { fill: currentColor; }
+.ic.inl.up { transform: rotate(180deg); }
+.lg-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; vertical-align: 0.05em; margin-right: 2px; }
+.lg-dot.dashed { border: 1.5px dashed var(--muted); box-sizing: border-box; }
 .ic.pp { color: var(--p); } .ic.gd { color: var(--good); } .ic.wat { color: var(--water); } .ic.caf { color: var(--caf); } .ic.lil { color: var(--lilac); } .ic.ff { color: var(--f); } .ic.cc { color: var(--c); } .ic.sup { color: var(--good); }
 
 /* Tab-Leiste: volle Breite, Plus in der Mitte */

@@ -3,7 +3,7 @@
    nach außen: Barcode-Abfrage bei Open Food Facts (nur der Barcode wird übertragen). */
 'use strict';
 
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.5.2';
 const STORE_KEY = 'ct.v1';
 const BACKUP_REMIND_DAYS = 7;
 const MEALS = [
@@ -408,7 +408,7 @@ function sfHalf(cls, label, val, target, kind, natural) {
     else if (r >= 0.9) { st = 'fast erreicht'; tone = 'warn'; }
     else st = `noch ${r0(target - val)} g`;
   } else {
-    if (val >= target) { st = 'erreicht ✓'; tone = 'ok'; } else st = `noch ${r0(target - val)} g`;
+    if (val >= target) { st = `erreicht ${ic('check', 'inl')}`; tone = 'ok'; } else st = `noch ${r0(target - val)} g`;
   }
   return `<div class="sf ${cls}"><div class="sf-h"><span>${label}</span><span class="sf-st ${tone}">${st}</span></div>
     <div class="sf-v"><strong>${r0(val)}</strong><span>${kind} ${r0(target)} g</span></div>
@@ -615,14 +615,14 @@ function waterCardHtml(iso) {
   const parts = [[waterManual(iso), 'w'], [caffWater(iso), 'c'], [foodWater(iso), 'f']];
   const bar = parts.map(([v, k]) => (v > 0 ? `<i class="${k}" style="width:${Math.min(100, v / goal * 100).toFixed(1)}%"></i>` : '')).join('');
   const done = ml >= goal;
-  const pill = `<span class="caf-pill ${done ? 'ok' : 'water'}">${done ? 'Ziel erreicht ✓' : `noch ${litres(goal - ml)} l`}</span>`;
+  const pill = `<span class="caf-pill ${done ? 'ok' : 'water'}">${done ? `Ziel erreicht ${ic('check', 'inl')}` : `noch ${litres(goal - ml)} l`}</span>`;
   const fromCaf = caffWater(iso);
   const summary = `${isToday ? 'Heute' : 'Getrunken:'} ${rows.length} ${rows.length === 1 ? 'Eintrag' : 'Einträge'}${fromCaf ? ` · <span class="muted">${litres(fromCaf).replace(/0$/, '')} l aus Kaffee</span>` : ''}`;
   const list = rows.map((r) => `<div class="w-row" data-wopen="${r.kind}:${esc(r.id)}" role="button" tabindex="0">
       <span class="caf-time w-${r.kind}">${minHM(r.min)}</span>
       <span class="w-n">${esc(r.n)}${r.src ? `<small>${r.src}</small>` : ''}</span>
       <strong>${fmt(r.ml)} ml</strong>
-      ${r.kind === 'w' ? `<button type="button" class="w-del" data-wdel="${esc(r.id)}" aria-label="Eintrag löschen">✕</button>` : '<span class="w-go">↗</span>'}</div>`).join('');
+      ${r.kind === 'w' ? `<button type="button" class="w-del" data-wdel="${esc(r.id)}" aria-label="Eintrag löschen">${ic('close', 'inl')}</button>` : `<span class="w-go">${ic('arrowUR', 'inl')}</span>`}</div>`).join('');
   const details = `<div class="w-list">${list}</div>
     <div class="row w-more"><button type="button" class="btn secondary" data-water-ml="500">+ 500 ml</button><button type="button" class="btn secondary" id="wOther">Andere Menge</button></div>
     ${other}`;
@@ -770,7 +770,7 @@ function renderAddTab() {
 
 function foodLi(f, i) {
   const tag = { off: 'Barcode', custom: 'Eigenes', recipe: 'Rezept' }[f.src];
-  const star = isFav(f.id) ? '<span class="star">★</span>' : '';
+  const star = isFav(f.id) ? `<span class="star">${ic('star', 'inl filled', 'Favorit')}</span>` : '';
   return `<li data-i="${i}" class="fli">${foodBadge(f)}<div class="grow">${star}${esc(f.n)}${tag ? `<span class="tag">${tag}</span>` : ''}<div class="meta">${f.brand ? esc(f.brand) + ' · ' : ''}${fmt(f.k)} kcal / 100 ${unitOf(f)}</div></div><div class="meta">›</div></li>`;
 }
 function bindList(root, items, onPick) {
@@ -787,7 +787,7 @@ function renderAddResults() {
     const info = `<div class="empty">${!blsReady ? 'Lade Lebensmitteldaten…' : bls.length ? `${bls.length.toLocaleString('de-DE')} Lebensmittel aus dem BLS verfügbar.` : 'Lebensmitteldatenbank nicht geladen – nutze Barcode oder „Neu“.'}</div>`;
     const mealLi = (m, i) => `<li data-mi="${i}" class="fli"><span class="fb fb-c" aria-hidden="true">${ic('pot')}</span><div class="grow">${esc(m.n)}<span class="tag">Mahlzeit</span><div class="meta">${m.items.length} ${m.items.length === 1 ? 'Lebensmittel' : 'Lebensmittel'} · ${fmt(sumEntries(m.items).k)} kcal</div></div><div class="meta">›</div></li>`;
     ul.outerHTML = `<div id="results">${meals.length ? `<h2 class="sec">Gespeicherte Mahlzeiten</h2><ul class="list" id="qMeals">${meals.map(mealLi).join('')}</ul>` : ''}
-      ${favs.length ? `<h2 class="sec">★ Favoriten</h2><ul class="list" id="qFavs">${favs.map((f, i) => foodLi(f, i)).join('')}</ul>` : ''}
+      ${favs.length ? `<h2 class="sec">Favoriten</h2><ul class="list" id="qFavs">${favs.map((f, i) => foodLi(f, i)).join('')}</ul>` : ''}
       ${recent.length ? `<h2 class="sec">Zuletzt verwendet</h2><ul class="list" id="qRecent">${recent.map((f, i) => foodLi(f, i)).join('')}</ul>` : ''}${info}</div>`;
     const qf = $('#qFavs'); if (qf) bindList(qf, favs, (f) => openAmount(f));
     const qr = $('#qRecent'); if (qr) bindList(qr, recent, (f) => openAmount(f));
@@ -816,11 +816,11 @@ function drawMine() {
   const recent = state.recent.filter((r) => !isFav(r.id)).slice(0, 30).map(liveFood).filter(hit);
   const own = state.custom.filter(hit);
   const pantry = (state.pantry || []).map(liveFood).filter(hit);
-  const li = (f, i, key) => `<li data-i="${i}" class="fli">${foodBadge(f)}<div class="grow">${isFav(f.id) && key !== 'fav' ? '<span class="star">★</span>' : ''}${esc(f.n)}${{ off: '<span class="tag">Barcode</span>', custom: '<span class="tag">Eigenes</span>', recipe: '<span class="tag">Rezept</span>', rcp: '<span class="tag">Rezept</span>' }[f.src] || ''}<div class="meta">${f.brand ? esc(f.brand) + ' · ' : ''}${fmt(f.k)} kcal / 100 ${unitOf(f)}</div></div><div class="meta">›</div></li>`;
+  const li = (f, i, key) => `<li data-i="${i}" class="fli">${foodBadge(f)}<div class="grow">${isFav(f.id) && key !== 'fav' ? `<span class="star">${ic('star', 'inl filled', 'Favorit')}</span>` : ''}${esc(f.n)}${{ off: '<span class="tag">Barcode</span>', custom: '<span class="tag">Eigenes</span>', recipe: '<span class="tag">Rezept</span>', rcp: '<span class="tag">Rezept</span>' }[f.src] || ''}<div class="meta">${f.brand ? esc(f.brand) + ' · ' : ''}${fmt(f.k)} kcal / 100 ${unitOf(f)}</div></div><div class="meta">›</div></li>`;
   const sec = (title, items, key) => items.length ? `<h2 class="sec">${title}</h2><ul class="list" data-sec="${key}">${items.map((f, i) => li(f, i, key)).join('')}</ul>` : '';
   const any = state.favs.length || state.recent.length || state.custom.length || (state.pantry || []).length;
   $('#mineList').innerHTML = (!any ? '<div class="empty">Noch nichts vorhanden. Favoriten markierst du mit dem Stern beim Eintragen.</div>'
-    : (favs.length || recent.length || own.length || pantry.length) ? sec('★ Favoriten', favs, 'fav') + sec('Vorgemerkt', pantry, 'pantry') + sec('Zuletzt verwendet', recent, 'recent') + sec('Eigene Lebensmittel & Rezepte', own, 'own')
+    : (favs.length || recent.length || own.length || pantry.length) ? sec('Favoriten', favs, 'fav') + sec('Vorgemerkt', pantry, 'pantry') + sec('Zuletzt verwendet', recent, 'recent') + sec('Eigene Lebensmittel & Rezepte', own, 'own')
     : '<div class="empty">Nichts gefunden.</div>')
     + (any ? '<button type="button" class="linkbtn mine-manage" id="mineManage">Verwalten (Favoriten, Vorgemerkt, Löschen) im Reiter „Essen“ ›</button>' : '');
   const map = { fav: favs, recent, own, pantry };
@@ -1095,7 +1095,7 @@ function openAmount(food, opts = {}) {
     <div class="row caf-in"><input id="eCaf" inputmode="decimal" value="${ci.v > 0 ? r1(ci.v) : ''}"><span class="small muted" id="eCafMg"></span></div>
     <p class="small muted" id="eCafHint" style="margin-top:4px">${cafHint(ci)} Der Koffein-Tracker trägt die Menge automatisch mit ein.</p>`;
   openSheet(`
-    ${sheetHead('back', esc(food.n), !(edit || opts.direct), `<button class="btn ghost star-btn" id="favBtn" aria-label="Favorit">${fav ? '★' : '☆'}</button>`)}
+    ${sheetHead('back', esc(food.n), !(edit || opts.direct), `<button class="btn ghost star-btn" id="favBtn" aria-label="Favorit" aria-pressed="${fav}">${ic('star', fav ? 'filled' : '')}</button>`)}
     ${food.brand ? `<p class="muted">${esc(food.brand)}</p>` : ''}
     <p class="small muted">Pro 100 ${U}: ${fmt(food.k)} kcal · E ${r1(food.p)} g · KH ${r1(food.c)} g · F ${r1(food.f)} g · Ballastst. ${r1(food.fi)} g · Zucker ${r1(food.su)} g</p>
     <div class="amt"><label for="grams" class="amt-l">Menge in ${U === 'ml' ? 'Millilitern' : 'Gramm'}</label>
@@ -1164,8 +1164,8 @@ function openAmount(food, opts = {}) {
   $('#back').onclick = back;
   const eTime = bindFoodTime('eTime', 'meal', edit ? food : null);
   $('#favBtn').onclick = () => {
-    if (isFav(foodId)) { state.favs = state.favs.filter((x) => x.id !== foodId); $('#favBtn').textContent = '☆'; toast('Aus Favoriten entfernt'); }
-    else { state.favs.unshift(foodSnap(food)); $('#favBtn').textContent = '★'; toast('Zu Favoriten hinzugefügt'); }
+    if (isFav(foodId)) { state.favs = state.favs.filter((x) => x.id !== foodId); $('#favBtn').innerHTML = ic('star'); $('#favBtn').setAttribute('aria-pressed', 'false'); toast('Aus Favoriten entfernt'); }
+    else { state.favs.unshift(foodSnap(food)); $('#favBtn').innerHTML = ic('star', 'filled'); $('#favBtn').setAttribute('aria-pressed', 'true'); toast('Zu Favoriten hinzugefügt'); }
     save();
   };
   const eo = $('#editOwn');
@@ -1479,7 +1479,7 @@ function renderRecipe(query) {
     <h2 class="sec">Zutaten (roh)</h2>
     ${d.items.length ? `<ul class="list ingr">${d.items.map((x, i) => `<li><div class="grow">${esc(x.food.n)}<div class="meta">${fmt(per(x.food, x.grams || 0).k)} kcal</div></div>
       <input class="g" data-g="${i}" inputmode="decimal" value="${r1(x.grams)}" aria-label="Gramm"><span class="meta">g</span>
-      <button class="btn ghost rm" data-rm="${i}" aria-label="Entfernen">✕</button></li>`).join('')}</ul>` : '<div class="empty">Noch keine Zutaten.</div>'}
+      <button class="btn ghost rm" data-rm="${i}" aria-label="Entfernen">${ic('close')}</button></li>`).join('')}</ul>` : '<div class="empty">Noch keine Zutaten.</div>'}
     <input id="rQ" type="search" placeholder="Zutat suchen und antippen" autocomplete="off" value="${esc(query)}">
     <ul class="list" id="rResults"></ul>
     <div class="row">
@@ -1565,11 +1565,11 @@ INFO.hcal = () => {
   const now = { lose: 'Abnehmen', gain: 'Zunehmen', keep: 'Gewicht halten' }[dir];
   const why = state.wgoal && state.wgoal.on && state.wgoal.target && state.profile.weight ? 'aus deinem Gewichtsziel' : 'aus dem Ernährungsziel des Tages (Muskelaufbau = zunehmen, Fettabbau = abnehmen, sonst halten)';
   return { body: `<p>Die Farbe zeigt, wie nah ein Tag am Kalorienziel dieses Tages lag – im Kalender, bei den Balken und in der Übersicht. Das Ziel selbst enthält schon dein Vorhaben (aktuell: <strong>${now}</strong>, abgeleitet ${why}).</p><p>Deutlich weniger zu essen ist <strong>kein</strong> Erfolg und wird deshalb nicht grün, sondern neutral angezeigt.</p>`,
-    pts: [['<span style="color:var(--good)">●</span> Grün – im Zielbereich', 'höchstens ±10 % neben dem Kalorienziel'],
-      ['<span style="color:var(--c)">●</span> Gelb – darüber', 'mehr als 10 % über dem Ziel'],
-      ['<span style="color:var(--muted)">●</span> Grau – deutlich darunter', 'mehr als 10 % unter dem Ziel; keine Wertung'],
-      ['<span style="color:var(--accent)">●</span> Cyan – heute, läuft noch', 'Der Tag ist noch nicht vorbei'],
-      ['◌ Gestrichelt – nicht getrackt', 'Kein Eintrag an diesem Tag']] };
+    pts: [['<span class="lg-dot" style="background:var(--good)"></span> Grün – im Zielbereich', 'höchstens ±10 % neben dem Kalorienziel'],
+      ['<span class="lg-dot" style="background:var(--c)"></span> Gelb – darüber', 'mehr als 10 % über dem Ziel'],
+      ['<span class="lg-dot" style="background:var(--muted)"></span> Grau – deutlich darunter', 'mehr als 10 % unter dem Ziel; keine Wertung'],
+      ['<span class="lg-dot" style="background:var(--accent)"></span> Cyan – heute, läuft noch', 'Der Tag ist noch nicht vorbei'],
+      ['<span class="lg-dot dashed"></span> Gestrichelt – nicht getrackt', 'Kein Eintrag an diesem Tag']] };
 };
 // Serien beim Wasser: aufeinanderfolgende Tage mit erreichtem Ziel (heute zählt nur, wenn schon erreicht)
 function waterStreaks(today) {
@@ -1849,7 +1849,7 @@ function renderSettingsInner() {
       <div style="height:6px"></div>
       <button class="btn block" id="sSave">Speichern</button>
       ${hist.length ? `<h2 class="sec">Verlauf der Ziele</h2><ul class="list goals">${hist.map((h) => `<li><div>ab ${fmtD(h.from)}${h.from <= today && goalsFor(today) === h ? '<span class="tag">aktuell</span>' : ''}<div class="meta">${h.goal ? `${r0(h.goal).toLocaleString('de-DE')} kcal` : 'kein kcal-Ziel'}${h.preset && PRESETS[h.preset] ? ` · ${PRESETS[h.preset].label}` : ''}${h.weight ? ` · ${r1(h.weight)} kg` : ''}${[['protein', 'Eiweiß'], ['carbs', 'KH'], ['fat', 'Fett'], ['fiber', 'Ballastst.'], ['sugar', 'Zucker max.']].filter(([k]) => h[k]).map(([k, l]) => ` · ${l} ${r0(h[k])} g`).join('')}</div></div>
-        ${hist.length > 1 ? `<button class="btn ghost rm" data-delgoal="${h.from}" aria-label="Ziel ab ${fmtD(h.from)} löschen">✕</button>` : ''}</li>`).join('')}</ul>` : ''}
+        ${hist.length > 1 ? `<button class="btn ghost rm" data-delgoal="${h.from}" aria-label="Ziel ab ${fmtD(h.from)} löschen">${ic('close')}</button>` : ''}</li>`).join('')}</ul>` : ''}
     </div>
     ${wgSettingsHtml()}
     ${bodySettingsHtml()}
