@@ -64,3 +64,9 @@ test('Bestehende Insights-Tests (tools/test_insights.js) laufen weiter', () => {
   assert.match(r.stdout, /Alle Tests bestanden/);
   assert.ok((r.stdout.match(/^ok /gm) || []).length >= 20, 'misst tatsächlich etwas');
 });
+
+test('Backup-Tests (tools/test_backup.js) laufen weiter', () => {
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools/test_backup.js')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Alle Tests bestanden/);
+});

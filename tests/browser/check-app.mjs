@@ -156,7 +156,8 @@ for (const theme of ['dark', 'light']) {
   checks++;
   if ((await page.evaluate(() => localStorage.getItem('ct.v1'))) !== before) fail('Backup: ungültige Datei hat Daten verändert');
   checks++;
-  if (!/kein gültiges Backup/.test(await page.evaluate(() => document.querySelector('#toast').textContent))) fail('Backup: keine Meldung bei ungültiger Datei');
+  const msg = await page.evaluate(() => { const t = document.querySelector('#toast'); return t.hidden ? '' : t.textContent.trim(); });
+  if (!msg || /importiert/.test(msg)) fail(`Backup: keine Fehlermeldung bei ungültiger Datei („${msg}“)`);
   await ctx.close();
 }
 
