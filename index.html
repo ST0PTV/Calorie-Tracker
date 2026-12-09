@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <!-- CSP (Plattform-Regel 11): Skripte nur von hier plus Hash des Theme-Skripts unten (bei Änderung neu berechnen);
+       Netz nur zu Open Food Facts (Barcode). style-src braucht 'unsafe-inline' für style-Attribute im erzeugten HTML. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wEfIbLkB9oMKxn2mkl5uuGQ9O0du1iTQySi7ZUFIOEA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kalorien</title>
   <meta name="theme-color" content="#0D1320">
