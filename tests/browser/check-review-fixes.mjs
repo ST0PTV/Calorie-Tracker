@@ -114,6 +114,25 @@ async function page(seed) {
   ok(errors.length === 0, `keine Konsolenfehler (${errors.join(' | ')})`);
   await ctx.close();
 }
+// 6) Alte verwaiste Alkohol-Einträge werden beim Start entfernt, echte bleiben
+{
+  const seed = JSON.stringify({
+    days: { [yest]: [
+      { id: 'f1', meal: 'lunch', grams: 100, n: 'Brot', k: 250, p: 8, c: 48, f: 2 },
+      { id: 'd1', alcId: 'a1', meal: 'snack', grams: 500, src: 'alc', n: 'Pils', liq: true, k: 38 },
+    ], [today]: [
+      { id: 'd2', alcId: 'a1', meal: 'snack', grams: 500, src: 'alc', n: 'Pils', liq: true, k: 38 },
+    ] },
+    alcohol: { enabled: true, beta: 0.15, log: { [yest]: [{ id: 'a1', min: 1200, ml: 500, vol: 4.9, kcal: 190, n: 'Pils', fed: true }] } },
+    goalHistory: [{ from: '2026-01-01', goal: 2000 }], custom: [],
+  });
+  const { pg, ctx, errors } = await page(seed);
+  const r = await pg.evaluate(([y, t]) => { const st = JSON.parse(localStorage.getItem('ct.v1')); return { y: (st.days[y] || []).length, t: (st.days[t] || []).length }; }, [yest, today]);
+  ok(r.y === 2 && r.t === 0, `Waise heute entfernt und gespeichert, echter Eintrag gestern bleibt (${JSON.stringify(r)})`);
+  ok((await pg.textContent('#toast')).includes('1 alte Alkohol'), 'Hinweis mit Anzahl');
+  ok(errors.length === 0, `keine Konsolenfehler (${errors.join(' | ')})`);
+  await ctx.close();
+}
 await browser.close(); server.close();
 console.log(fails ? `\n${fails} Prüfung(en) fehlgeschlagen` : '\nREVIEW-CHECK BESTANDEN');
 process.exit(fails ? 1 : 0);
