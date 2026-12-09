@@ -97,6 +97,12 @@ function normalizeState(data) {
   const s = Object.assign(emptyState(), data);
   s.settings = Object.assign(emptyState().settings, data.settings || {});
   if (!Array.isArray(s.goalHistory)) s.goalHistory = [];
+  const validFrom = (h) => h && typeof h === 'object' && typeof h.from === 'string'; // Einträge ohne Datum würden das Sortieren abbrechen
+  s.goalHistory = s.goalHistory.filter(validFrom);
+  if (!s.days || typeof s.days !== 'object' || Array.isArray(s.days)) s.days = {};
+  Object.keys(s.days).forEach((d) => { if (!Array.isArray(s.days[d])) delete s.days[d]; });
+  ['custom', 'recent', 'favs'].forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; });
+  if (!s.offCache || typeof s.offCache !== 'object') s.offCache = {};
   delete s.sug; delete s.diet; delete s.sugRatings; // Abend-Vorschläge und Ernährungsfilter entfallen seit 2.3.0
   if (!s.slices || typeof s.slices !== 'object') s.slices = {};
   if (!s.waterFoods || typeof s.waterFoods !== 'object') s.waterFoods = {};
@@ -112,6 +118,7 @@ function normalizeState(data) {
   if (!s.weightLog || typeof s.weightLog !== 'object') s.weightLog = {};
   s.water = Object.assign(emptyState().water, data.water || {});
   if (!s.water.log || typeof s.water.log !== 'object') s.water.log = {};
+  if (Array.isArray(s.water.hist)) s.water.hist = s.water.hist.filter(validFrom);
   if (!Array.isArray(s.water.hist) || !s.water.hist.length) s.water.hist = [{ from: '2000-01-01', goal: s.water.goal || 1500 }]; // ältere Daten: bisheriges Ziel gilt rückwirkend
   s.water.hist.sort((a, b) => a.from.localeCompare(b.from));
   s.supp = suppNormalize(data.supp);
@@ -172,17 +179,35 @@ function goalsFor(iso) {
   for (const e of h) { if (e.from <= iso) g = e; else break; }
   return g;
 }
+/* Laden: Sind die gespeicherten Daten nicht lesbar, startet die App leer. Damit der nächste save() sie nicht
+   überschreibt, liegt vorher eine unveränderte Kopie unter RESCUE_KEY (Hinweis im Journal mit Export). */
+const RESCUE_KEY = STORE_KEY + '.rettung';
+let loadFailed = false;
+let saveBlocked = false;
+/* Speicherplatz: Safari erlaubt grob 5 MB localStorage pro Origin, geteilt mit den anderen Apps auf st0ptv.github.io.
+   Gezählt wird hier nur die Länge des eigenen JSON (Zeichen). Die Schwelle ist eine vorsichtige Annahme, nicht gemessen. */
+const STORE_WARN = 1500000;
+let storeSize = 0;   // Zeichen in ct.v1 beim letzten Laden/Speichern
+let saveFailed = false; // letzter save() ist gescheitert (meist: Speicher voll)
 let state = load();
 function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return emptyState();
-    return normalizeState(JSON.parse(raw));
-  } catch (e) { return emptyState(); }
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return emptyState(); }
+  if (!raw) return emptyState();
+  storeSize = raw.length;
+  try { return normalizeState(JSON.parse(raw)); }
+  catch (e) {
+    loadFailed = true;
+    try { if (!localStorage.getItem(RESCUE_KEY)) localStorage.setItem(RESCUE_KEY, raw); }
+    catch (e2) { saveBlocked = true; } // Kopie nicht möglich: lieber nicht speichern als die Daten überschreiben
+    return emptyState();
+  }
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch (e) { toast('Speichern fehlgeschlagen – bitte Backup exportieren.'); }
+  if (saveBlocked) { toast('Speichern gesperrt – alte Daten nicht lesbar. Bitte unter „Ich → Backup“ prüfen.'); return; }
+  const json = JSON.stringify(state);
+  try { localStorage.setItem(STORE_KEY, json); storeSize = json.length; saveFailed = false; }
+  catch (e) { saveFailed = true; toast('Speichern fehlgeschlagen – Speicher voll? Bitte Backup exportieren.'); }
 }
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
 
@@ -347,7 +372,9 @@ function backupText() {
 
 /* ---------- Tagebuch ---------- */
 function copyEntries(fromDate, meal) {
-  const src = (state.days[fromDate] || []).filter((e) => !meal || e.meal === meal);
+  // Alkohol wird nicht übernommen: Der Journal-Eintrag hinge sonst ohne Getränk im Tracker (unsichtbar, aber mit kcal),
+  // und „Wie gestern“ zeigt die kcal ohne Alkohol an.
+  const src = (state.days[fromDate] || []).filter((e) => (!meal || e.meal === meal) && !e.alcId);
   if (!src.length) return 0;
   src.forEach((e) => {
     // Getränk aus dem Koffein-Tracker: den Koffein-Eintrag mitkopieren, der legt den Journal-Eintrag selbst an
@@ -463,6 +490,14 @@ function renderDiary() {
   const rerender = () => { const y = window.scrollY; renderDiary(); window.scrollTo(0, y); };
 
   let html = dayHeaderHtml(currentDate);
+  if (loadFailed) {
+    html += `<div class="card notice"><div><strong>Gespeicherte Daten nicht lesbar</strong><div class="small muted">${saveBlocked ? 'Es konnte keine Kopie angelegt werden, deshalb speichert die App vorerst nichts. Bitte die Rohdaten sichern.' : 'Eine unveränderte Kopie liegt auf diesem Gerät. Bitte sichern und ggf. ein Backup importieren.'}</div></div>
+      <button class="btn secondary" id="rescueExp" style="flex:0 0 auto">Rohdaten sichern</button></div>`;
+  }
+  if (saveFailed || storeSize > STORE_WARN) {
+    html += `<div class="card notice"><div><strong>${saveFailed ? 'Speichern fehlgeschlagen' : 'Speicher fast voll'}</strong><div class="small muted">${saveFailed ? 'Neue Einträge sind nur bis zum Schließen der App da. ' : `Belegt: ${storeMb()} MB. `}Bitte zuerst ein Backup sichern, dann Platz schaffen (entfernt zwischengespeicherte Barcode-Produkte, die nirgends mehr gebraucht werden).</div></div>
+      <button class="btn secondary" id="storeFree" style="flex:0 0 auto">Platz schaffen</button></div>`;
+  }
   if (backupDue()) {
     html += `<div class="card notice"><div><strong>Backup fällig</strong><div class="small muted">${backupText()} Deine Daten liegen nur auf diesem Handy.</div></div>
       <button class="btn secondary" id="quickBackup" style="flex:0 0 auto">Sichern</button></div>`;
@@ -481,8 +516,8 @@ function renderDiary() {
   html += trackerCardsHtml(currentDate);
   if (currentDate === isoDate(new Date())) html += insWeekCardHtml(currentDate); // Wochenrückblick Mo–Mi
   if (!empty) html += dayTimelineHtml(currentDate);
-  if (!empty && !entries.length && prevEntries.length) {
-    html += `<button class="btn secondary block" id="copyDay" style="margin-top:4px">Ganzen Vortag übernehmen (${fmt(sumEntries(prevEntries).k)} kcal)</button>`;
+  if (!empty && !entries.length && prevEntries.some((e) => !e.alcId)) {
+    html += `<button class="btn secondary block" id="copyDay" style="margin-top:4px">Ganzen Vortag übernehmen (${fmt(sumEntries(prevEntries.filter((e) => !e.alcId)).k)} kcal)</button>`;
   }
   v.innerHTML = html;
   justAdded.clear();
@@ -498,6 +533,8 @@ function renderDiary() {
   bindDaySwipe((n) => { const vv = $('#view'); vv.classList.remove('slide-l', 'slide-r'); currentDate = addDays(currentDate, n); closedMeals.clear(); renderDiary(); if (!reduceMotion()) { void vv.offsetWidth; vv.classList.add(n > 0 ? 'slide-l' : 'slide-r'); } });
   const ts = $('#toSettings'); if (ts) ts.onclick = () => goTab('settings');
   document.querySelectorAll('#heroMode [data-m]').forEach((b) => b.onclick = () => { state.heroMode = b.dataset.m; save(); renderDiary(); });
+  const rx = $('#rescueExp'); if (rx) rx.onclick = exportRescue;
+  const sf = $('#storeFree'); if (sf) sf.onclick = () => { const n = pruneOffCache(); save(); toast(saveFailed ? 'Immer noch zu voll – bitte Backup sichern.' : `${n} Barcode-Produkte entfernt · ${storeMb()} MB belegt`); renderDiary(); };
   const qb = $('#quickBackup'); if (qb) qb.onclick = async () => { await exportBackup(); renderDiary(); };
   v.querySelectorAll('[data-mtime]').forEach((b) => b.onclick = () => tlTimeSheet(currentDate, b.dataset.mtime, rerender));
   v.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { closedMeals.delete(b.dataset.add); addTab = 'search'; addQuery = ''; openAdd(b.dataset.add); });
@@ -853,7 +890,7 @@ function larnPortion(food) {
   const P = (grams, label, hint) => ({ grams, label, hint });
   switch (g) {
     case 'C':
-      if (/Mehl|Stärke|Kleie|Malz|Drink|Grieß/.test(n)) return null;
+      if (/Mehl|Stärke|Kleie|Malz|Drink|Grieß/i.test(n)) return null;
       if (/Flocken|Müsli|Cerealien|Flakes|gepufft/.test(n)) return P(30, '1 Portion', 'Frühstückscerealien');
       return P(80, '1 Portion', 'Getreide/Reis roh');
     case 'E':
@@ -865,25 +902,25 @@ function larnPortion(food) {
       if (/[Tt]eigwaren|[Nn]udel/.test(n)) return P(80, '1 Portion', 'Nudeln roh');
       return null;
     case 'K':
-      if (/Kartoffel|Batate|Süßkartoffel|Yams|Topinambur/.test(n) && !/Püree|Kloß|Stärke|Mehl|Chips|Pommes|Rösti|Krokette|Pulver|Trocken/.test(n)) return P(200, '1 Portion', 'ca. 2 kleine Kartoffeln');
-      if (/getrocknet/.test(n)) return null;
+      if (/Kartoffel|Batate|Süßkartoffel|Yams|Topinambur/i.test(n)) return /Püree|Kloß|Stärke|Mehl|Chips|Pommes|Rösti|Krokette|Pulver|Trocken/i.test(n) ? null : P(200, '1 Portion', 'ca. 2 kleine Kartoffeln'); // verarbeitete Kartoffeln: keine Standardportion
+      if (/getrocknet|Stärke|Mehl|Pulver/i.test(n)) return null;
       return P(200, '1 Portion', 'Pilze wie Gemüse');
     case 'H':
-      if (/Drink|Joghurt|Mehl|Öl|Mus|Butter|Creme|Sprossen|Keimlinge/.test(n)) return null;
+      if (/Drink|Joghurt|Mehl|Öl\b|Mus\b|Butter|Creme|Sprossen|Keimlinge/i.test(n)) return null;
       if (/Mandel|Haselnuss|Walnuss|Cashew|Pekan|Paranuss|Pistazie|Macadamia|Erdnuss|Sesam|Sonnenblumenkern|Kürbiskern|Leinsamen|Chia|Pinienkern|Nuss/.test(n)) return P(30, '1 Portion', 'Nüsse/Samen, z. B. 7–8 Walnüsse');
       if (/Tofu|Tempeh|Seitan|Ersatz|Aufschnitt/.test(n)) return null;
       if (/Konserve|gekocht|gegart/.test(n)) return P(150, '1 Portion', 'Hülsenfrüchte gegart/Dose');
       if (/reif|getrocknet/.test(n)) return P(50, '1 Portion', 'Hülsenfrüchte getrocknet');
       return null;
     case 'G':
-      if (/Saft|getrocknet|Pulver/.test(n)) return null;
+      if (/Saft|getrocknet|Pulver/i.test(n)) return null;
       if (/zwiebel|knoblauch|ingwer|petersilie|schnittlauch|basilikum|dill|kerbel|koriander|minze|rosmarin|thymian|oregano|kresse|meerrettich|chili|peperoni/i.test(n)) return null; // Würzzutaten, keine Beilage
       if (/Hülsenfr|Kichererbse reif|Erbse reif|Bohne reif|Linse/.test(n)) return /gekocht|Konserve/.test(n) ? P(150, '1 Portion', 'Hülsenfrüchte gegart') : P(50, '1 Portion', 'Hülsenfrüchte getrocknet');
       if (/salat|Rucola|Feldsalat|Eisberg|Endivie|Radicchio|Chicorée|Kresse/i.test(n)) return P(80, '1 Portion', 'Blattsalat');
       return P(200, '1 Portion', 'Gemüse');
     case 'F':
-      if (/Saft|Nektar|Konfitüre|Marmelade|Mus\b|Sirup/.test(n)) return null;
-      if (/getrocknet|Trocken/.test(n)) return P(30, '1 Portion', 'Trockenobst');
+      if (/Saft|Nektar|Konfitüre|Marmelade|Mus\b|Sirup|Gelee/i.test(n) && !/in Fruchtsaft/.test(n)) return null; // Obst in Fruchtsaft (abgetropft) bleibt Obst
+      if (/getrocknet|Trocken/i.test(n)) return P(30, '1 Portion', 'Trockenobst');
       return P(150, '1 Stück/Portion', 'mittelgroßes Stück Obst');
     case 'T':
       if (/Rogen|Kaviar|Leber|Salat|Paste/.test(n)) return null;
@@ -1834,7 +1871,7 @@ function renderSettingsInner() {
     </div>
     <div class="card">
       <h2>Backup</h2>
-      <p class="small muted">Deine Daten liegen nur auf diesem Gerät. ${backupText()} Du wirst nach ${BACKUP_REMIND_DAYS} Tagen erinnert.</p>
+      <p class="small muted">Deine Daten liegen nur auf diesem Gerät. ${backupText()} Du wirst nach ${BACKUP_REMIND_DAYS} Tagen erinnert. Belegt: ca. ${storeMb()} MB.</p>
       <div class="row"><button class="btn secondary" id="exp">Exportieren</button><button class="btn secondary" id="impBtn">Importieren</button></div>
       <input type="file" id="imp" accept="application/json,.json" hidden>
       <div style="height:10px"></div>
@@ -1974,7 +2011,7 @@ function renderSettingsInner() {
   $('#imp').onchange = (ev) => importBackup(ev);
   $('#wipe').onclick = () => {
     if (confirm('Wirklich alle Einträge, eigenen Lebensmittel, Rezepte und Einstellungen löschen?')) {
-      state = emptyState(); save(); toast('Alle Daten gelöscht'); render();
+      state = emptyState(); saveBlocked = false; loadFailed = false; save(); toast('Alle Daten gelöscht'); render();
     }
   };
 }
@@ -1988,7 +2025,7 @@ function readJsonFile(ev, onData, errMsg) {
   rd.readAsText(file);
 }
 async function shareJson(obj, name, done) {
-  const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  const blob = new Blob([typeof obj === 'string' ? obj : JSON.stringify(obj)], { type: 'application/json' }); // Text = schon fertiges JSON (Rettungskopie)
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); if (done) done(); return; }
@@ -2049,6 +2086,24 @@ function importFoods(data) {
   Object.entries(src.slices).forEach(([id, g]) => { if (!state.slices[id]) state.slices[id] = g; });
   save(); toast(`${total} Lebensmittel übernommen`);
 }
+const storeMb = () => (storeSize * 2 / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }); // UTF-16: 2 Byte je Zeichen (Annahme)
+// Barcode-Zwischenspeicher: nur behalten, was in Favoriten, Zuletzt, Vorgemerkt oder eigenen Lebensmitteln vorkommt.
+// Journal-Einträge sind Kopien und brauchen ihn nicht. Gibt die Anzahl entfernter Produkte zurück.
+function pruneOffCache() {
+  const keep = new Set([...state.favs, ...state.recent, ...(state.pantry || []), ...state.custom].map((x) => String(x.ref || x.id)));
+  let n = 0;
+  Object.keys(state.offCache).forEach((c) => { if (!keep.has('off:' + c)) { delete state.offCache[c]; n++; } });
+  return n;
+}
+// Rohdaten, die beim Start nicht lesbar waren, unverändert als Datei weitergeben
+async function exportRescue() {
+  let raw = null;
+  try { raw = localStorage.getItem(RESCUE_KEY) || (saveBlocked ? localStorage.getItem(STORE_KEY) : null); } catch (e) { /* nicht lesbar */ }
+  if (!raw) { toast('Keine Rohdaten gefunden.'); return; }
+  await shareJson(raw, `kalorien-rohdaten-${isoDate(new Date())}.json`, () => {
+    if (saveBlocked && confirm('Rohdaten gesichert? Dann startet die App jetzt neu und speichert wieder.')) { saveBlocked = false; loadFailed = false; save(); render(); }
+  });
+}
 async function exportBackup() {
   await shareJson(ctBuildBackup(state, APP_VERSION), `kalorien-backup-${isoDate(new Date())}.json`, () => { state.lastBackup = Date.now(); save(); toast('Backup erstellt'); });
 }
@@ -2064,12 +2119,15 @@ function importBackup(ev) {
     const r = ctParseBackup(rd.result);
     if (!r.ok) { toast(r.error); return; }
     if (!confirm(`${ctSummaryText(r.summary)}\n\nAlle Daten auf diesem Gerät werden durch das Backup ersetzt. Fortfahren?`)) return;
-    let next;
+    let next, json;
     try {
       next = normalizeState(r.data);
-      localStorage.setItem(STORE_KEY, JSON.stringify(next));
+      json = JSON.stringify(next);
+      localStorage.setItem(STORE_KEY, json);
     } catch (e) { toast('Import fehlgeschlagen – die bisherigen Daten bleiben erhalten.'); return; }
-    state = next; toast('Backup importiert'); render();
+    // Wie save(): Größe merken, Warnungen und Sperre nach unlesbarem Start aufheben (2.4.1)
+    state = next; storeSize = json.length; saveFailed = false; saveBlocked = false; loadFailed = false;
+    toast('Backup importiert'); render();
   };
   rd.readAsText(file);
 }
