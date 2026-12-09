@@ -76,14 +76,14 @@ test('Keine Portion für Würzzutaten', () => {
   for (const n of ['Speisezwiebel roh', 'Knoblauch roh']) assert.equal(app.callJson('larnPortion', byName(n)), null, n);
 });
 
-// Bekannte Lücke: Die Ausschluss-Muster in larnPortion() sind groß geschrieben (/Saft/, /Mehl/, /Stärke/).
-// Deutsche Komposita („Apfelsaft“, „Vollkornmehl“, „Kartoffelstärke“) schreiben das Grundwort klein und fallen durch.
-test('Fruchtsäfte bekommen keine Portion „1 Stück Obst“', { todo: 'Bug: /Saft|Nektar/ trifft „Apfelsaft“ nicht – 72 Säfte im BLS bekommen 150 g „mittelgroßes Stück Obst“' }, () => {
+// Regression (behoben in 2.4.1): Die Ausschluss-Muster in larnPortion() müssen auch Komposita treffen
+// („Apfelsaft“, „Vollkornmehl“, „Kartoffelstärke“), deren Grundwort klein geschrieben ist.
+test('Fruchtsäfte bekommen keine Portion „1 Stück Obst“', () => {
   assert.equal(app.callJson('larnPortion', byName('Apfelsaft')), null);
   assert.equal(app.callJson('larnPortion', byName('Orangensaft')), null);
 });
 
-test('Mehl und Stärke bekommen keine Getreide- oder Kartoffelportion', { todo: 'Bug: /Mehl|Stärke/ trifft „Vollkornmehl“ (80 g Getreide) und „Kartoffelstärke“ (200 g „ca. 2 kleine Kartoffeln“) nicht' }, () => {
+test('Mehl und Stärke bekommen keine Getreide- oder Kartoffelportion', () => {
   assert.equal(app.callJson('larnPortion', byName('Weizen Vollkornmehl')), null);
   assert.equal(app.callJson('larnPortion', byName('Kartoffelstärke (Kartoffelmehl)')), null);
 });

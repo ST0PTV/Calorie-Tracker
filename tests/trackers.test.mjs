@@ -182,7 +182,7 @@ test('Mahlzeit vom Vortag übernehmen: neue IDs, Koffein-Getränk einmal, Koffei
 
 // Erlaubt sind beide Wege: Getränk samt Promille-Eintrag kopieren oder Alkohol beim Übernehmen auslassen.
 // Nicht erlaubt: ein kcal-Eintrag, dessen alcId auf keinen Alkohol-Eintrag des Tages zeigt.
-test('Alkohol-Getränk vom Vortag übernehmen hinterlässt keinen verwaisten Eintrag', { todo: 'Lücke: copyEntries() kopiert nur Koffein-Verknüpfungen; ein Alkohol-Eintrag landet als kcal-Eintrag mit alter alcId, ohne Eintrag in state.alcohol.log (Fix in PR #2)' }, async () => {
+test('Alkohol-Getränk vom Vortag übernehmen hinterlässt keinen verwaisten Eintrag', async () => {
   const a = await loadApp({ state: {
     days: { '2026-12-08': [{ id: 'e1', meal: 'snack', grams: 500, ref: 'alc:a1', alcId: 'a1', src: 'alc', liq: true, n: 'Bier', k: 42 }] },
     alcohol: { log: { '2026-12-08': [{ id: 'a1', min: 1200, ml: 500, vol: 5, kcal: 210, n: 'Bier' }] } },
