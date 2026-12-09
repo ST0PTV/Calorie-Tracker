@@ -3,7 +3,7 @@
    nach außen: Barcode-Abfrage bei Open Food Facts (nur der Barcode wird übertragen). */
 'use strict';
 
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 const STORE_KEY = 'ct.v1';
 const BACKUP_REMIND_DAYS = 7;
 const MEALS = [
@@ -128,6 +128,15 @@ function normalizeState(data) {
   if (![5, 10].includes(s.sugarPct)) s.sugarPct = 10;
   s.alcohol = Object.assign(ALC_DEFAULTS(), data.alcohol || {});
   if (!s.alcohol.log || typeof s.alcohol.log !== 'object') s.alcohol.log = {};
+  // Bis 2.4.0 hat „Wie gestern“ Alkohol-Journal-Einträge ohne das Getränk kopiert: unsichtbar, aber mit kcal.
+  // Journal-Einträge mit alcId ohne passendes Getränk am selben Tag werden entfernt (einmalig wirksam, danach gibt es keine mehr).
+  orphanAlcRemoved = 0;
+  Object.keys(s.days).forEach((d) => {
+    const ids = new Set((s.alcohol.log[d] || []).map((x) => x && x.id));
+    const keep = s.days[d].filter((e) => !(e && e.alcId) || ids.has(e.alcId));
+    orphanAlcRemoved += s.days[d].length - keep.length;
+    if (keep.length) s.days[d] = keep; else delete s.days[d];
+  });
   s.caffeine = Object.assign(CAFF_DEFAULTS(), data.caffeine || {});
   if (!s.caffeine.log || typeof s.caffeine.log !== 'object') s.caffeine.log = {};
   // Level-System seit 2.4.0 ausgelagert (Labor in The Tracker). Alte Daten unter s.level bleiben unangetastet.
@@ -183,6 +192,7 @@ function goalsFor(iso) {
    überschreibt, liegt vorher eine unveränderte Kopie unter RESCUE_KEY (Hinweis im Journal mit Export). */
 const RESCUE_KEY = STORE_KEY + '.rettung';
 let loadFailed = false;
+let orphanAlcRemoved = 0; // von normalizeState gesetzt: entfernte Alkohol-Einträge ohne Getränk
 let saveBlocked = false;
 /* Speicherplatz: Safari erlaubt grob 5 MB localStorage pro Origin, geteilt mit den anderen Apps auf st0ptv.github.io.
    Gezählt wird hier nur die Länge des eigenen JSON (Zeichen). Die Schwelle ist eine vorsichtige Annahme, nicht gemessen. */
@@ -2118,6 +2128,7 @@ applyTheme();
 applyTextSize();
 renderTabbar();
 render();
+if (orphanAlcRemoved && !loadFailed) { save(); toast(`${orphanAlcRemoved} alte Alkohol-Einträge ohne Getränk entfernt`); }
 loadBls();
 // Koffein-Pegel altert mit der Zeit: Tagebuch (heute) jede Minute und beim Zurückkehren in die App auffrischen
 function refreshCaffeine() {
