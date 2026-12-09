@@ -184,11 +184,17 @@ function goalsFor(iso) {
 const RESCUE_KEY = STORE_KEY + '.rettung';
 let loadFailed = false;
 let saveBlocked = false;
+/* Speicherplatz: Safari erlaubt grob 5 MB localStorage pro Origin, geteilt mit den anderen Apps auf st0ptv.github.io.
+   Gezählt wird hier nur die Länge des eigenen JSON (Zeichen). Die Schwelle ist eine vorsichtige Annahme, nicht gemessen. */
+const STORE_WARN = 1500000;
+let storeSize = 0;   // Zeichen in ct.v1 beim letzten Laden/Speichern
+let saveFailed = false; // letzter save() ist gescheitert (meist: Speicher voll)
 let state = load();
 function load() {
   let raw = null;
   try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return emptyState(); }
   if (!raw) return emptyState();
+  storeSize = raw.length;
   try { return normalizeState(JSON.parse(raw)); }
   catch (e) {
     loadFailed = true;
@@ -199,8 +205,9 @@ function load() {
 }
 function save() {
   if (saveBlocked) { toast('Speichern gesperrt – alte Daten nicht lesbar. Bitte unter „Ich → Backup“ prüfen.'); return; }
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
-  catch (e) { toast('Speichern fehlgeschlagen – bitte Backup exportieren.'); }
+  const json = JSON.stringify(state);
+  try { localStorage.setItem(STORE_KEY, json); storeSize = json.length; saveFailed = false; }
+  catch (e) { saveFailed = true; toast('Speichern fehlgeschlagen – Speicher voll? Bitte Backup exportieren.'); }
 }
 if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
 
@@ -487,6 +494,10 @@ function renderDiary() {
     html += `<div class="card notice"><div><strong>Gespeicherte Daten nicht lesbar</strong><div class="small muted">${saveBlocked ? 'Es konnte keine Kopie angelegt werden, deshalb speichert die App vorerst nichts. Bitte die Rohdaten sichern.' : 'Eine unveränderte Kopie liegt auf diesem Gerät. Bitte sichern und ggf. ein Backup importieren.'}</div></div>
       <button class="btn secondary" id="rescueExp" style="flex:0 0 auto">Rohdaten sichern</button></div>`;
   }
+  if (saveFailed || storeSize > STORE_WARN) {
+    html += `<div class="card notice"><div><strong>${saveFailed ? 'Speichern fehlgeschlagen' : 'Speicher fast voll'}</strong><div class="small muted">${saveFailed ? 'Neue Einträge sind nur bis zum Schließen der App da. ' : `Belegt: ${storeMb()} MB. `}Bitte zuerst ein Backup sichern, dann Platz schaffen (entfernt zwischengespeicherte Barcode-Produkte, die nirgends mehr gebraucht werden).</div></div>
+      <button class="btn secondary" id="storeFree" style="flex:0 0 auto">Platz schaffen</button></div>`;
+  }
   if (backupDue()) {
     html += `<div class="card notice"><div><strong>Backup fällig</strong><div class="small muted">${backupText()} Deine Daten liegen nur auf diesem Handy.</div></div>
       <button class="btn secondary" id="quickBackup" style="flex:0 0 auto">Sichern</button></div>`;
@@ -523,6 +534,7 @@ function renderDiary() {
   const ts = $('#toSettings'); if (ts) ts.onclick = () => goTab('settings');
   document.querySelectorAll('#heroMode [data-m]').forEach((b) => b.onclick = () => { state.heroMode = b.dataset.m; save(); renderDiary(); });
   const rx = $('#rescueExp'); if (rx) rx.onclick = exportRescue;
+  const sf = $('#storeFree'); if (sf) sf.onclick = () => { const n = pruneOffCache(); save(); toast(saveFailed ? 'Immer noch zu voll – bitte Backup sichern.' : `${n} Barcode-Produkte entfernt · ${storeMb()} MB belegt`); renderDiary(); };
   const qb = $('#quickBackup'); if (qb) qb.onclick = async () => { await exportBackup(); renderDiary(); };
   v.querySelectorAll('[data-mtime]').forEach((b) => b.onclick = () => tlTimeSheet(currentDate, b.dataset.mtime, rerender));
   v.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { closedMeals.delete(b.dataset.add); addTab = 'search'; addQuery = ''; openAdd(b.dataset.add); });
@@ -1859,7 +1871,7 @@ function renderSettingsInner() {
     </div>
     <div class="card">
       <h2>Backup</h2>
-      <p class="small muted">Deine Daten liegen nur auf diesem Gerät. ${backupText()} Du wirst nach ${BACKUP_REMIND_DAYS} Tagen erinnert.</p>
+      <p class="small muted">Deine Daten liegen nur auf diesem Gerät. ${backupText()} Du wirst nach ${BACKUP_REMIND_DAYS} Tagen erinnert. Belegt: ca. ${storeMb()} MB.</p>
       <div class="row"><button class="btn secondary" id="exp">Exportieren</button><button class="btn secondary" id="impBtn">Importieren</button></div>
       <input type="file" id="imp" accept="application/json,.json" hidden>
       <div style="height:10px"></div>
@@ -2078,6 +2090,15 @@ function importFoods(data) {
   Object.entries(src.off).forEach(([c, f]) => { if (!state.offCache[c]) state.offCache[c] = f; });
   Object.entries(src.slices).forEach(([id, g]) => { if (!state.slices[id]) state.slices[id] = g; });
   save(); toast(`${total} Lebensmittel übernommen`);
+}
+const storeMb = () => (storeSize * 2 / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }); // UTF-16: 2 Byte je Zeichen (Annahme)
+// Barcode-Zwischenspeicher: nur behalten, was in Favoriten, Zuletzt, Vorgemerkt oder eigenen Lebensmitteln vorkommt.
+// Journal-Einträge sind Kopien und brauchen ihn nicht. Gibt die Anzahl entfernter Produkte zurück.
+function pruneOffCache() {
+  const keep = new Set([...state.favs, ...state.recent, ...(state.pantry || []), ...state.custom].map((x) => String(x.ref || x.id)));
+  let n = 0;
+  Object.keys(state.offCache).forEach((c) => { if (!keep.has('off:' + c)) { delete state.offCache[c]; n++; } });
+  return n;
 }
 // Rohdaten, die beim Start nicht lesbar waren, unverändert als Datei weitergeben
 async function exportRescue() {

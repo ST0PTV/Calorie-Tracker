@@ -99,6 +99,21 @@ async function page(seed) {
   ok(errors.length === 0, `keine Konsolenfehler/CSP-Verstöße (${errors.join(' | ')})`);
   await ctx.close();
 }
+// 5) Speicher fast voll / Speichern gescheitert: Hinweis, „Platz schaffen“ räumt ungenutzte Barcode-Produkte
+{
+  const off = {}; for (let i = 0; i < 4000; i++) off['400' + i] = { src: 'off', id: 'off:400' + i, n: 'Produkt ' + i, k: 100, pad: 'x'.repeat(400) };
+  const seed = JSON.stringify({ days: {}, goalHistory: [{ from: '2026-01-01', goal: 2000 }], custom: [], offCache: off, favs: [{ id: 'off:4001', src: 'off', n: 'Produkt 1', k: 100 }] });
+  const { pg, ctx, errors } = await page(seed);
+  ok(await pg.locator('#storeFree').count() === 1, 'Hinweis „Speicher fast voll“ sichtbar');
+  await pg.click('#storeFree'); await pg.waitForTimeout(200);
+  const r = await pg.evaluate(() => ({ keys: Object.keys(state.offCache), size: storeSize }));
+  ok(r.keys.length === 1 && r.keys[0] === '4001' && r.size < 1500000, `nur der Favorit bleibt (${r.keys.length}, ${r.size} Zeichen)`);
+  ok(await pg.locator('#storeFree').count() === 0, 'Hinweis danach weg');
+  await pg.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('voll', 'QuotaExceededError'); }; waterAdd(isoDate(new Date()), 250); renderDiary(); });
+  ok(await pg.locator('#storeFree').count() === 1 && (await pg.textContent('.notice strong')).includes('Speichern fehlgeschlagen'), 'Hinweis bei gescheitertem Speichern');
+  ok(errors.length === 0, `keine Konsolenfehler (${errors.join(' | ')})`);
+  await ctx.close();
+}
 await browser.close(); server.close();
 console.log(fails ? `\n${fails} Prüfung(en) fehlgeschlagen` : '\nREVIEW-CHECK BESTANDEN');
 process.exit(fails ? 1 : 0);
