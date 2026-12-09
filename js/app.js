@@ -3,7 +3,7 @@
    nach außen: Barcode-Abfrage bei Open Food Facts (nur der Barcode wird übertragen). */
 'use strict';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const STORE_KEY = 'ct.v1';
 const BACKUP_REMIND_DAYS = 7;
 const MEALS = [
@@ -97,6 +97,12 @@ function normalizeState(data) {
   const s = Object.assign(emptyState(), data);
   s.settings = Object.assign(emptyState().settings, data.settings || {});
   if (!Array.isArray(s.goalHistory)) s.goalHistory = [];
+  const validFrom = (h) => h && typeof h === 'object' && typeof h.from === 'string'; // Einträge ohne Datum würden das Sortieren abbrechen
+  s.goalHistory = s.goalHistory.filter(validFrom);
+  if (!s.days || typeof s.days !== 'object' || Array.isArray(s.days)) s.days = {};
+  Object.keys(s.days).forEach((d) => { if (!Array.isArray(s.days[d])) delete s.days[d]; });
+  ['custom', 'recent', 'favs'].forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; });
+  if (!s.offCache || typeof s.offCache !== 'object') s.offCache = {};
   delete s.sug; delete s.diet; delete s.sugRatings; // Abend-Vorschläge und Ernährungsfilter entfallen seit 2.3.0
   if (!s.slices || typeof s.slices !== 'object') s.slices = {};
   if (!s.waterFoods || typeof s.waterFoods !== 'object') s.waterFoods = {};
@@ -112,6 +118,7 @@ function normalizeState(data) {
   if (!s.weightLog || typeof s.weightLog !== 'object') s.weightLog = {};
   s.water = Object.assign(emptyState().water, data.water || {});
   if (!s.water.log || typeof s.water.log !== 'object') s.water.log = {};
+  if (Array.isArray(s.water.hist)) s.water.hist = s.water.hist.filter(validFrom);
   if (!Array.isArray(s.water.hist) || !s.water.hist.length) s.water.hist = [{ from: '2000-01-01', goal: s.water.goal || 1500 }]; // ältere Daten: bisheriges Ziel gilt rückwirkend
   s.water.hist.sort((a, b) => a.from.localeCompare(b.from));
   s.supp = suppNormalize(data.supp);
@@ -172,15 +179,26 @@ function goalsFor(iso) {
   for (const e of h) { if (e.from <= iso) g = e; else break; }
   return g;
 }
+/* Laden: Sind die gespeicherten Daten nicht lesbar, startet die App leer. Damit der nächste save() sie nicht
+   überschreibt, liegt vorher eine unveränderte Kopie unter RESCUE_KEY (Hinweis im Journal mit Export). */
+const RESCUE_KEY = STORE_KEY + '.rettung';
+let loadFailed = false;
+let saveBlocked = false;
 let state = load();
 function load() {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return emptyState();
-    return normalizeState(JSON.parse(raw));
-  } catch (e) { return emptyState(); }
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { return emptyState(); }
+  if (!raw) return emptyState();
+  try { return normalizeState(JSON.parse(raw)); }
+  catch (e) {
+    loadFailed = true;
+    try { if (!localStorage.getItem(RESCUE_KEY)) localStorage.setItem(RESCUE_KEY, raw); }
+    catch (e2) { saveBlocked = true; } // Kopie nicht möglich: lieber nicht speichern als die Daten überschreiben
+    return emptyState();
+  }
 }
 function save() {
+  if (saveBlocked) { toast('Speichern gesperrt – alte Daten nicht lesbar. Bitte unter „Ich → Backup“ prüfen.'); return; }
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   catch (e) { toast('Speichern fehlgeschlagen – bitte Backup exportieren.'); }
 }
@@ -347,7 +365,9 @@ function backupText() {
 
 /* ---------- Tagebuch ---------- */
 function copyEntries(fromDate, meal) {
-  const src = (state.days[fromDate] || []).filter((e) => !meal || e.meal === meal);
+  // Alkohol wird nicht übernommen: Der Journal-Eintrag hinge sonst ohne Getränk im Tracker (unsichtbar, aber mit kcal),
+  // und „Wie gestern“ zeigt die kcal ohne Alkohol an.
+  const src = (state.days[fromDate] || []).filter((e) => (!meal || e.meal === meal) && !e.alcId);
   if (!src.length) return 0;
   src.forEach((e) => {
     // Getränk aus dem Koffein-Tracker: den Koffein-Eintrag mitkopieren, der legt den Journal-Eintrag selbst an
@@ -463,6 +483,10 @@ function renderDiary() {
   const rerender = () => { const y = window.scrollY; renderDiary(); window.scrollTo(0, y); };
 
   let html = dayHeaderHtml(currentDate);
+  if (loadFailed) {
+    html += `<div class="card notice"><div><strong>Gespeicherte Daten nicht lesbar</strong><div class="small muted">${saveBlocked ? 'Es konnte keine Kopie angelegt werden, deshalb speichert die App vorerst nichts. Bitte die Rohdaten sichern.' : 'Eine unveränderte Kopie liegt auf diesem Gerät. Bitte sichern und ggf. ein Backup importieren.'}</div></div>
+      <button class="btn secondary" id="rescueExp" style="flex:0 0 auto">Rohdaten sichern</button></div>`;
+  }
   if (backupDue()) {
     html += `<div class="card notice"><div><strong>Backup fällig</strong><div class="small muted">${backupText()} Deine Daten liegen nur auf diesem Handy.</div></div>
       <button class="btn secondary" id="quickBackup" style="flex:0 0 auto">Sichern</button></div>`;
@@ -481,8 +505,8 @@ function renderDiary() {
   html += trackerCardsHtml(currentDate);
   if (currentDate === isoDate(new Date())) html += insWeekCardHtml(currentDate); // Wochenrückblick Mo–Mi
   if (!empty) html += dayTimelineHtml(currentDate);
-  if (!empty && !entries.length && prevEntries.length) {
-    html += `<button class="btn secondary block" id="copyDay" style="margin-top:4px">Ganzen Vortag übernehmen (${fmt(sumEntries(prevEntries).k)} kcal)</button>`;
+  if (!empty && !entries.length && prevEntries.some((e) => !e.alcId)) {
+    html += `<button class="btn secondary block" id="copyDay" style="margin-top:4px">Ganzen Vortag übernehmen (${fmt(sumEntries(prevEntries.filter((e) => !e.alcId)).k)} kcal)</button>`;
   }
   v.innerHTML = html;
   justAdded.clear();
@@ -498,6 +522,7 @@ function renderDiary() {
   bindDaySwipe((n) => { const vv = $('#view'); vv.classList.remove('slide-l', 'slide-r'); currentDate = addDays(currentDate, n); closedMeals.clear(); renderDiary(); if (!reduceMotion()) { void vv.offsetWidth; vv.classList.add(n > 0 ? 'slide-l' : 'slide-r'); } });
   const ts = $('#toSettings'); if (ts) ts.onclick = () => goTab('settings');
   document.querySelectorAll('#heroMode [data-m]').forEach((b) => b.onclick = () => { state.heroMode = b.dataset.m; save(); renderDiary(); });
+  const rx = $('#rescueExp'); if (rx) rx.onclick = exportRescue;
   const qb = $('#quickBackup'); if (qb) qb.onclick = async () => { await exportBackup(); renderDiary(); };
   v.querySelectorAll('[data-mtime]').forEach((b) => b.onclick = () => tlTimeSheet(currentDate, b.dataset.mtime, rerender));
   v.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { closedMeals.delete(b.dataset.add); addTab = 'search'; addQuery = ''; openAdd(b.dataset.add); });
@@ -1972,13 +1997,15 @@ function renderSettingsInner() {
   $('#fImp').onchange = (ev) => readJsonFile(ev, (data) => { importFoods(data); keepScroll(); }, 'Datei konnte nicht gelesen werden.');
   $('#impBtn').onclick = () => $('#imp').click();
   $('#imp').onchange = (ev) => readJsonFile(ev, (data) => {
-    if (!data || typeof data !== 'object' || !data.days) { toast('Datei ist kein gültiges Backup.'); return; }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !data.days || typeof data.days !== 'object' || Array.isArray(data.days)) { toast('Datei ist kein gültiges Backup.'); return; }
+    let next;
+    try { next = normalizeState(data); } catch (e) { toast('Backup ist beschädigt – nichts geändert.'); return; } // erst prüfen, dann ersetzen
     if (!confirm('Backup importieren? Die aktuellen Daten auf diesem Gerät werden ersetzt.')) return;
-    state = normalizeState(data); save(); toast('Backup importiert'); render();
+    state = next; saveBlocked = false; loadFailed = false; save(); toast('Backup importiert'); render();
   }, 'Datei ist kein gültiges Backup.');
   $('#wipe').onclick = () => {
     if (confirm('Wirklich alle Einträge, eigenen Lebensmittel, Rezepte und Einstellungen löschen?')) {
-      state = emptyState(); save(); toast('Alle Daten gelöscht'); render();
+      state = emptyState(); saveBlocked = false; loadFailed = false; save(); toast('Alle Daten gelöscht'); render();
     }
   };
 }
@@ -1992,7 +2019,7 @@ function readJsonFile(ev, onData, errMsg) {
   rd.readAsText(file);
 }
 async function shareJson(obj, name, done) {
-  const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+  const blob = new Blob([typeof obj === 'string' ? obj : JSON.stringify(obj)], { type: 'application/json' }); // Text = schon fertiges JSON (Rettungskopie)
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); if (done) done(); return; }
@@ -2051,6 +2078,15 @@ function importFoods(data) {
   Object.entries(src.off).forEach(([c, f]) => { if (!state.offCache[c]) state.offCache[c] = f; });
   Object.entries(src.slices).forEach(([id, g]) => { if (!state.slices[id]) state.slices[id] = g; });
   save(); toast(`${total} Lebensmittel übernommen`);
+}
+// Rohdaten, die beim Start nicht lesbar waren, unverändert als Datei weitergeben
+async function exportRescue() {
+  let raw = null;
+  try { raw = localStorage.getItem(RESCUE_KEY) || (saveBlocked ? localStorage.getItem(STORE_KEY) : null); } catch (e) { /* nicht lesbar */ }
+  if (!raw) { toast('Keine Rohdaten gefunden.'); return; }
+  await shareJson(raw, `kalorien-rohdaten-${isoDate(new Date())}.json`, () => {
+    if (saveBlocked && confirm('Rohdaten gesichert? Dann startet die App jetzt neu und speichert wieder.')) { saveBlocked = false; loadFailed = false; save(); render(); }
+  });
 }
 async function exportBackup() {
   await shareJson(state, `kalorien-backup-${isoDate(new Date())}.json`, () => { state.lastBackup = Date.now(); save(); toast('Backup erstellt'); });
