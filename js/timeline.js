@@ -211,7 +211,7 @@ function tlPlanHtml(iso, isToday, nowH) {
     <div class="tp-axis">${[6, 9, 12, 15, 18, 21, 24, 27, 30].map((h) => `<span style="left:${tlX(h)}%">${h % 24}</span>`).join('')}</div></div>`;
   const pr = p.protein ? `${r0(p.protein[0])}–${r0(p.protein[1])} g Eiweiß` : 'Eiweiß: Körpergewicht fehlt';
   const rows = p.items.map((x) => {
-    const st = x.done ? `<span class="ok">✓ ${tlDe(x.eaten)} kcal</span>` : (x.rest != null ? `<strong class="acc">noch ~${tlDe(Math.round(x.rest / 10) * 10)} kcal</strong>` : '');
+    const st = x.done ? `<span class="ok">${ic('check', 'inl')} ${tlDe(x.eaten)} kcal</span>` : (x.rest != null ? `<strong class="acc">noch ~${tlDe(Math.round(x.rest / 10) * 10)} kcal</strong>` : '');
     return `<div class="tp-row"><span class="tp-time ${x.done ? '' : 'open'}">${tlHM(x.h)}</span>
       <div class="tp-name"><strong>${TL_LABEL[x.meal]}</strong><div class="small muted">Ziel ${tlDe(Math.round(x.target / 10) * 10)} kcal · ${pr}</div></div><div class="tp-st">${st}</div></div>`;
   }).join('');

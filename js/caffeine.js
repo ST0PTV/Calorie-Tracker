@@ -254,7 +254,7 @@ function caffCardHtml(iso) {
 function trackerFoot(key, addAttr, summary, details) {
   const open = !!(state.cardOpen || {})[key];
   return `<div class="tk-div"><button type="button" class="tk-plus" ${addAttr} aria-label="Getränk hinzufügen">+</button></div>
-    ${summary || details ? `<button type="button" class="tk-sum" data-tk="${key}" aria-expanded="${open}"><span>${summary}</span>${details ? `<span class="tk-chev">${open ? 'Weniger' : 'Details'} <i>${open ? '▴' : '▾'}</i></span>` : ''}</button>` : ''}
+    ${summary || details ? `<button type="button" class="tk-sum" data-tk="${key}" aria-expanded="${open}"><span>${summary}</span>${details ? `<span class="tk-chev">${open ? 'Weniger' : 'Details'} ${ic('chevD', open ? 'inl up' : 'inl')}</span>` : ''}</button>` : ''}
     ${details ? `<div class="tk-det" ${open ? '' : 'hidden'}>${details}</div>` : ''}`;
 }
 function trackerBind() {
@@ -263,7 +263,7 @@ function trackerBind() {
     const open = det.hidden; det.hidden = !open;
     state.cardOpen = Object.assign({}, state.cardOpen, { [k]: open }); save();
     b.setAttribute('aria-expanded', open);
-    const ch = b.querySelector('.tk-chev'); if (ch) ch.innerHTML = `${open ? 'Weniger' : 'Details'} <i>${open ? '▴' : '▾'}</i>`;
+    const ch = b.querySelector('.tk-chev'); if (ch) ch.innerHTML = `${open ? 'Weniger' : 'Details'} ${ic('chevD', open ? 'inl up' : 'inl')}`;
   });
 }
 function caffBindCard(iso) {

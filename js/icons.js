@@ -24,6 +24,8 @@ const ICONS = {
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
   copy: '<rect x="8" y="8" width="11" height="11" rx="2.5"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-8A1.5 1.5 0 0 0 5 6.5v8A1.5 1.5 0 0 0 6.5 16H8"/>',
   undo: '<path d="M9 6.5L4.5 11 9 15.5"/><path d="M5 11h9.5a5 5 0 0 1 0 10H12"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', // 2.5.2: Kreuz statt ✕
+  arrowUR: '<path d="M7.5 16.5l9-9M9 7.5h7.5V15"/>', // 2.5.2: Pfeil statt ↗
   chevR: '<path d="M9.5 6l6 6-6 6"/>',
   chevL: '<path d="M14.5 6l-6 6 6 6"/>',
   chevD: '<path d="M6 9.5l6 6 6-6"/>',
