@@ -890,7 +890,7 @@ function larnPortion(food) {
   const P = (grams, label, hint) => ({ grams, label, hint });
   switch (g) {
     case 'C':
-      if (/Mehl|Stärke|Kleie|Malz|Drink|Grieß/.test(n)) return null;
+      if (/Mehl|Stärke|Kleie|Malz|Drink|Grieß/i.test(n)) return null;
       if (/Flocken|Müsli|Cerealien|Flakes|gepufft/.test(n)) return P(30, '1 Portion', 'Frühstückscerealien');
       return P(80, '1 Portion', 'Getreide/Reis roh');
     case 'E':
@@ -902,25 +902,25 @@ function larnPortion(food) {
       if (/[Tt]eigwaren|[Nn]udel/.test(n)) return P(80, '1 Portion', 'Nudeln roh');
       return null;
     case 'K':
-      if (/Kartoffel|Batate|Süßkartoffel|Yams|Topinambur/.test(n) && !/Püree|Kloß|Stärke|Mehl|Chips|Pommes|Rösti|Krokette|Pulver|Trocken/.test(n)) return P(200, '1 Portion', 'ca. 2 kleine Kartoffeln');
-      if (/getrocknet/.test(n)) return null;
+      if (/Kartoffel|Batate|Süßkartoffel|Yams|Topinambur/i.test(n)) return /Püree|Kloß|Stärke|Mehl|Chips|Pommes|Rösti|Krokette|Pulver|Trocken/i.test(n) ? null : P(200, '1 Portion', 'ca. 2 kleine Kartoffeln'); // verarbeitete Kartoffeln: keine Standardportion
+      if (/getrocknet|Stärke|Mehl|Pulver/i.test(n)) return null;
       return P(200, '1 Portion', 'Pilze wie Gemüse');
     case 'H':
-      if (/Drink|Joghurt|Mehl|Öl|Mus|Butter|Creme|Sprossen|Keimlinge/.test(n)) return null;
+      if (/Drink|Joghurt|Mehl|Öl\b|Mus\b|Butter|Creme|Sprossen|Keimlinge/i.test(n)) return null;
       if (/Mandel|Haselnuss|Walnuss|Cashew|Pekan|Paranuss|Pistazie|Macadamia|Erdnuss|Sesam|Sonnenblumenkern|Kürbiskern|Leinsamen|Chia|Pinienkern|Nuss/.test(n)) return P(30, '1 Portion', 'Nüsse/Samen, z. B. 7–8 Walnüsse');
       if (/Tofu|Tempeh|Seitan|Ersatz|Aufschnitt/.test(n)) return null;
       if (/Konserve|gekocht|gegart/.test(n)) return P(150, '1 Portion', 'Hülsenfrüchte gegart/Dose');
       if (/reif|getrocknet/.test(n)) return P(50, '1 Portion', 'Hülsenfrüchte getrocknet');
       return null;
     case 'G':
-      if (/Saft|getrocknet|Pulver/.test(n)) return null;
+      if (/Saft|getrocknet|Pulver/i.test(n)) return null;
       if (/zwiebel|knoblauch|ingwer|petersilie|schnittlauch|basilikum|dill|kerbel|koriander|minze|rosmarin|thymian|oregano|kresse|meerrettich|chili|peperoni/i.test(n)) return null; // Würzzutaten, keine Beilage
       if (/Hülsenfr|Kichererbse reif|Erbse reif|Bohne reif|Linse/.test(n)) return /gekocht|Konserve/.test(n) ? P(150, '1 Portion', 'Hülsenfrüchte gegart') : P(50, '1 Portion', 'Hülsenfrüchte getrocknet');
       if (/salat|Rucola|Feldsalat|Eisberg|Endivie|Radicchio|Chicorée|Kresse/i.test(n)) return P(80, '1 Portion', 'Blattsalat');
       return P(200, '1 Portion', 'Gemüse');
     case 'F':
-      if (/Saft|Nektar|Konfitüre|Marmelade|Mus\b|Sirup/.test(n)) return null;
-      if (/getrocknet|Trocken/.test(n)) return P(30, '1 Portion', 'Trockenobst');
+      if (/Saft|Nektar|Konfitüre|Marmelade|Mus\b|Sirup|Gelee/i.test(n) && !/in Fruchtsaft/.test(n)) return null; // Obst in Fruchtsaft (abgetropft) bleibt Obst
+      if (/getrocknet|Trocken/i.test(n)) return P(30, '1 Portion', 'Trockenobst');
       return P(150, '1 Stück/Portion', 'mittelgroßes Stück Obst');
     case 'T':
       if (/Rogen|Kaviar|Leber|Salat|Paste/.test(n)) return null;
