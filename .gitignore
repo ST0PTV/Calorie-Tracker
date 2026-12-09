@@ -4,3 +4,7 @@
 *backup*.json
 .DS_Store
 __pycache__/
+
+# Prüfskripte
+.privacy-terms.local
+node_modules/
