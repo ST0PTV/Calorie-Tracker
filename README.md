@@ -43,6 +43,16 @@ Ein schlanker Kalorien-Tracker als Web-App (PWA) fürs iPhone. Er läuft komplet
 
 Das Level-System „Gemüsemonster“ war hier nur als Entwurf (nie in einer veröffentlichten Version sichtbar). Seit 2.4.0 liegt es mit allen Grafiken, Animationen, Entwürfen und Tests als eigenständiges Labor in [The Tracker](https://github.com/ST0PTV/The-Tracker-) unter `labor/gemuesemonster/`. Der Begleiter im Journal (Möhri) bleibt.
 
+## Tests
+
+Keine Abhängigkeiten nötig, nur Node 22.
+
+- `npm test` – Rechen- und Datenfunktionen (Speicher, Backup-Import, Nährwerte, Portionen, Lebensmittel teilen, Wasser, Koffein, Alkohol, Supplements, Magen-Modell, Gewichtsziel, Repo-Regeln). `tests/helpers/app.mjs` lädt die App-Skripte in Node, mit fester Uhrzeit und Zeitzone Europe/Berlin. Bekannte Fehler stehen als `todo`-Tests darin.
+- `npm run check` – Syntax aller Skripte und vollständiger Offline-Cache in `sw.js`.
+- `npm run privacy` – sucht E-Mail-Adressen, Telefonnummern, Backup-Dateien und eigene Begriffe aus `.privacy-terms.local` (nicht im Repo).
+- `npm run test:browser` – Playwright/Chromium: alle Reiter, Analytics-Seiten, Plus-Menü und Backup-Import, hell/dunkel, 390 und 320 px, mit Screenshots.
+- `npm run vorab` – Tests, Check und Datenschutz zusammen; mit `-- --browser` zusätzlich der Browser-Check.
+
 ## Installation auf dem iPhone
 
 1. Die App-Adresse in **Safari** öffnen.
