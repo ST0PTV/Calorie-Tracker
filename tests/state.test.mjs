@@ -24,10 +24,11 @@ test('Kaputte Daten im Speicher: App startet leer statt abzustürzen', async () 
   assert.deepEqual(a.json('state.days'), {});
 });
 
-test('Kaputte Daten im Speicher werden beim nächsten Speichern nicht still überschrieben', { todo: 'Datenverlust-Risiko: load() fällt auf emptyState() zurück, das erste save() ersetzt den alten Rohtext ohne Sicherung' }, async () => {
+// Wie die Daten gerettet werden (gleicher Key oder Sicherungskopie), legt der Test nicht fest – nur, dass sie bleiben.
+test('Kaputte Daten im Speicher gehen beim nächsten Speichern nicht verloren', { todo: 'Datenverlust-Risiko: load() fällt auf emptyState() zurück, das erste save() ersetzt den alten Rohtext ohne Sicherung (Fix in PR #2)' }, async () => {
   const a = await loadApp({ storage: { 'ct.v1': '{kaputt' } });
   a.run('save()');
-  assert.equal(a.ls.getItem('ct.v1'), '{kaputt');
+  assert.equal([...a.ls.m.values()].includes('{kaputt'), true);
 });
 
 test('save() schreibt nur ct.v1 und lässt fremde Keys in Ruhe', async () => {

@@ -31,13 +31,15 @@ test('index.html lädt jedes Skript aus js/ genau einmal, app.js zuletzt', () =>
   assert.equal(SCRIPTS.at(-1), 'js/app.js');
 });
 
-test('Datenschutz: Speicher nur unter ct.v1', () => {
-  const uses = [];
-  for (const f of [...ls('js', /\.js$/), 'index.html']) {
-    for (const m of read(f).matchAll(/localStorage\.(\w+)\(([^)]*)\)/g)) uses.push(`${f}: ${m[1]}(${m[2]})`);
-  }
-  assert.ok(uses.length > 0, 'Prüfung findet die Zugriffe');
-  assert.deepEqual(uses.filter((u) => !/\((STORE_KEY|'ct\.v1')/.test(u)), []);
+test('Datenschutz: Speicher nur unter Keys mit Präfix ct.', () => {
+  const src = [...ls('js', /\.js$/), 'index.html'].map(read).join('\n');
+  // Konstanten auflösen, z. B. STORE_KEY = 'ct.v1', RESCUE_KEY = STORE_KEY + '.rettung'
+  const consts = {};
+  for (const m of src.matchAll(/const (\w+_KEY) = ([^;\n]+);/g)) consts[m[1]] = m[2];
+  const val = (expr) => expr.split('+').map((x) => x.trim()).map((x) => (/^'[^']*'$/.test(x) ? x.slice(1, -1) : consts[x] ? val(consts[x]) : `?${x}`)).join('');
+  const keys = [...src.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(([^,)]+)/g)].map((m) => val(m[1].trim()));
+  assert.ok(keys.length > 0, 'Prüfung findet die Zugriffe');
+  assert.deepEqual(keys.filter((k) => !k.startsWith('ct.')), []);
 });
 
 test('Datenschutz: einzige Netzwerkanfrage nach außen ist Open Food Facts', () => {
