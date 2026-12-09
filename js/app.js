@@ -3,7 +3,7 @@
    nach außen: Barcode-Abfrage bei Open Food Facts (nur der Barcode wird übertragen). */
 'use strict';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const STORE_KEY = 'ct.v1';
 const BACKUP_REMIND_DAYS = 7;
 const MEALS = [
@@ -1971,11 +1971,7 @@ function renderSettingsInner() {
   $('#fImpBtn').onclick = () => $('#fImp').click();
   $('#fImp').onchange = (ev) => readJsonFile(ev, (data) => { importFoods(data); keepScroll(); }, 'Datei konnte nicht gelesen werden.');
   $('#impBtn').onclick = () => $('#imp').click();
-  $('#imp').onchange = (ev) => readJsonFile(ev, (data) => {
-    if (!data || typeof data !== 'object' || !data.days) { toast('Datei ist kein gültiges Backup.'); return; }
-    if (!confirm('Backup importieren? Die aktuellen Daten auf diesem Gerät werden ersetzt.')) return;
-    state = normalizeState(data); save(); toast('Backup importiert'); render();
-  }, 'Datei ist kein gültiges Backup.');
+  $('#imp').onchange = (ev) => importBackup(ev);
   $('#wipe').onclick = () => {
     if (confirm('Wirklich alle Einträge, eigenen Lebensmittel, Rezepte und Einstellungen löschen?')) {
       state = emptyState(); save(); toast('Alle Daten gelöscht'); render();
@@ -2031,6 +2027,7 @@ async function exportFoods() {
   await shareJson(p, `lebensmittel-${isoDate(new Date())}.json`, () => { save(); toast(`${n} Lebensmittel exportiert`); });
 }
 function importFoods(data) {
+  data = ctBackupState(data); // Backup ab 2.5.0: Zustand steckt unter data
   if (!data || typeof data !== 'object' || !Array.isArray(data.custom)) { toast('Keine Lebensmittel-Datei.'); return; }
   const isBackup = data.format !== 'kalorien-tracker-lebensmittel';
   const src = isBackup ? collectFoods(data) : { custom: data.custom, foods: [...(data.foods || []), ...(data.pantry || [])], off: data.off || {}, slices: data.slices || {} };
@@ -2053,7 +2050,28 @@ function importFoods(data) {
   save(); toast(`${total} Lebensmittel übernommen`);
 }
 async function exportBackup() {
-  await shareJson(state, `kalorien-backup-${isoDate(new Date())}.json`, () => { state.lastBackup = Date.now(); save(); toast('Backup erstellt'); });
+  await shareJson(ctBuildBackup(state, APP_VERSION), `kalorien-backup-${isoDate(new Date())}.json`, () => { state.lastBackup = Date.now(); save(); toast('Backup erstellt'); });
+}
+// Backup einlesen (2.5.0): erst alles prüfen (js/backup.js), dann bestätigen, dann in einem Schritt speichern.
+// Scheitert das Speichern, bleibt der bisherige Stand im Speicher und in der App.
+function importBackup(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  ev.target.value = '';
+  if (file.size > CT_MAX_BYTES) { toast('Die Datei ist größer als 20 MB.'); return; }
+  const rd = new FileReader();
+  rd.onerror = () => toast('Datei konnte nicht gelesen werden.');
+  rd.onload = () => {
+    const r = ctParseBackup(rd.result);
+    if (!r.ok) { toast(r.error); return; }
+    if (!confirm(`${ctSummaryText(r.summary)}\n\nAlle Daten auf diesem Gerät werden durch das Backup ersetzt. Fortfahren?`)) return;
+    let next;
+    try {
+      next = normalizeState(r.data);
+      localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    } catch (e) { toast('Import fehlgeschlagen – die bisherigen Daten bleiben erhalten.'); return; }
+    state = next; toast('Backup importiert'); render();
+  };
+  rd.readAsText(file);
 }
 
 /* ---------- Start ---------- */
