@@ -95,7 +95,7 @@ function monsterSvg(mood = 'awake', size = 96) {
     ? '<path d="M44 58q5 4 10 0M66 58q5 4 10 0" fill="none" stroke="#2A1408" stroke-width="3" stroke-linecap="round"/>'
     : '<ellipse cx="49" cy="57" rx="5" ry="6" fill="#2A1408"/><ellipse cx="71" cy="57" rx="5" ry="6" fill="#2A1408"/><circle cx="51" cy="55" r="1.8" fill="#FFF"/><circle cx="73" cy="55" r="1.8" fill="#FFF"/>';
   const mouth = mood === 'sleep' ? '<ellipse cx="60" cy="72" rx="3.5" ry="2.5" fill="#2A1408"/>' : '<path d="M53 71q7 6 14 0" fill="none" stroke="#2A1408" stroke-width="3" stroke-linecap="round"/>';
-  const z = mood === 'sleep' ? '<text x="92" y="30" font-family="Sora,sans-serif" font-size="16" font-weight="600" fill="var(--lilac)">z</text><text x="102" y="18" font-family="Sora,sans-serif" font-size="11" font-weight="600" fill="var(--lilac)">z</text>' : '';
+  const z = mood === 'sleep' ? '<text x="92" y="30" font-family="-apple-system,sans-serif" font-size="16" font-weight="600" fill="var(--lilac)">z</text><text x="102" y="18" font-family="-apple-system,sans-serif" font-size="11" font-weight="600" fill="var(--lilac)">z</text>' : '';
   const cheeks = '<ellipse cx="41" cy="66" rx="5" ry="3" fill="#FFB9A0" opacity="0.75"/><ellipse cx="79" cy="66" rx="5" ry="3" fill="#FFB9A0" opacity="0.75"/>';
   let body;
   if (st === 'erbsi') {

@@ -1,23 +1,21 @@
-/* Design „Glas“: tiefes Nachtblau, halbtransparente Flächen, Cyan als Akzent.
-   Schrift Sora liegt lokal im Ordner fonts/ (keine Anfrage an Google). */
-@font-face { font-family: 'Sora'; font-weight: 300; font-style: normal; font-display: swap; src: url('../fonts/sora-latin-300-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Sora'; font-weight: 400; font-style: normal; font-display: swap; src: url('../fonts/sora-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Sora'; font-weight: 600; font-style: normal; font-display: swap; src: url('../fonts/sora-latin-600-normal.woff2') format('woff2'); }
+/* Design „Apple nativ“ (seit 2.6.0, vorher „Glas“): Schwarz/Hellgrau, deckende Flächen, Anthrazit als einziger Akzent.
+   Systemschrift (SF Pro auf dem iPhone), keine eigenen Schriftdateien. */
 
 :root {
-  /* Farben „Glas“ – dunkel (Standard). Hell-Modus überschreibt dieselben Variablen (siehe unten). */
-  --bg: #0D1320; --ink: #E8EEF7; --ink-2: #C9D4E4; --muted: #93A0B4; --muted-rgb: 147, 160, 180;
+  /* Farben „Apple nativ“ – dunkel (Standard), wie The Tracker und Workout Tracker. Hell-Modus überschreibt dieselben Variablen (siehe unten).
+     Makros (--p, --c, --f) sind Stufen der Akzentfarbe (Design-System Regel 8), unterscheidbar über die Helligkeit. */
+  --bg: #000000; --ink: #FFFFFF; --ink-2: #EBEBF0; --muted: #AEAEB2; --muted-rgb: 174, 174, 178;
   --fg: 255, 255, 255; /* Grundfarbe für halbtransparente Flächen und Linien */
-  --panel: rgba(255, 255, 255, 0.05); --panel-2: rgba(255, 255, 255, 0.08);
-  --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.16);
-  --accent: #5BE7F5; --accent-rgb: 91, 231, 245; --accent-ink: #0D1320; --accent-soft: rgba(91, 231, 245, 0.14);
-  --on-col: #0D1320; /* Schrift auf farbigen Knöpfen */
-  --warn: #FF9A6B; --warn-rgb: 255, 154, 107;
-  --p: #8FB4FF; --c: #F5C76B; --c-rgb: 245, 199, 107; --f: #E99AD0; --fi: #5BE7F5; --su: #FF9A6B;
-  --water: #7AB8FF; --water-rgb: 122, 184, 255; --caf: #E2B36B; --caf-rgb: 226, 179, 107;
-  --good: #6FE0C1; --good-rgb: 111, 224, 193; --lilac: #B9A6FF; --lilac-rgb: 185, 166, 255; --alc: #C79BF2; --alc-rgb: 199, 155, 242; --p-rgb: 143, 180, 255; --f-rgb: 233, 154, 208;
-  --placeholder: #6E7A8E; --dim: #4A586C; --menu: #1B2333; --sheet: #151C2B; --hole: #101828; --bar: rgba(18, 25, 39, 0.92); --tile-bg: #182031;
-  --radius: 20px;
+  --panel: #1C1C1E; --panel-2: #2C2C2E;
+  --line: #38383A; --line-strong: #48484A;
+  --accent: #ECEEF0; --accent-rgb: 236, 238, 240; --accent-ink: #111315; --accent-soft: rgba(236, 238, 240, 0.14);
+  --on-col: #111315; /* Schrift auf farbigen Knöpfen */
+  --warn: #FF9F0A; --warn-rgb: 255, 159, 10;
+  --p: #ECEEF0; --c: #A3A7AD; --c-rgb: 163, 167, 173; --f: #6E737A; --fi: #ECEEF0; --su: #FF9F0A;
+  --water: #64B2FF; --water-rgb: 100, 178, 255; --caf: #E6B566; --caf-rgb: 230, 181, 102;
+  --good: #4FD1AE; --good-rgb: 79, 209, 174; --lilac: #9AA4FF; --lilac-rgb: 154, 164, 255; --alc: #C69CF4; --alc-rgb: 198, 156, 244; --p-rgb: 236, 238, 240; --f-rgb: 110, 115, 122;
+  --placeholder: #8E8E93; --dim: #636366; --menu: #2C2C2E; --sheet: #1C1C1E; --hole: #1C1C1E; --bar: #000000; --tile-bg: #1C1C1E;
+  --radius: 12px;
   --tabbar-h: 86px;
   --ts: 1; /* Textgröße des iPhones (Dynamic Type), per JS gesetzt */
   color-scheme: dark;
@@ -26,7 +24,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
-  font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.45;
   padding: env(safe-area-inset-top) 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)) 0;
@@ -171,7 +169,7 @@ h2.sec { margin: 18px 0 4px; font-size: 0.8125rem; font-weight: 600; color: var(
 .chart .b { fill: var(--accent); }
 .chart .b.ok { fill: var(--good); }
 .chart .b.miss { fill: var(--warn); }
-.chart text { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; }
+.chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -230,7 +228,7 @@ input[type=time] { min-height: 48px; -webkit-appearance: none; appearance: none;
 .cchart { width: 100%; height: auto; display: block; margin-top: 8px; }
 .cchart .sleep { fill: rgba(var(--lilac-rgb), 0.10); } .cchart .sl { fill: var(--lilac); }
 .cchart .thr { stroke: rgba(var(--fg), 0.25); stroke-dasharray: 3 4; }
-.cchart .lab { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; }
+.cchart .lab { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .cchart .line { fill: none; stroke: var(--caf); stroke-width: 2.5; stroke-linejoin: round; }
 .cchart .line.fut { stroke-dasharray: 2 5; stroke-linecap: round; }
 .cchart .line.base { stroke: var(--muted); stroke-width: 1.5; }
@@ -254,14 +252,14 @@ input[type=time] { min-height: 48px; -webkit-appearance: none; appearance: none;
 .caf-prev .caf-note { margin-top: 8px; }
 .caf-hist h2 { margin: 0; }
 .cbars { width: 100%; height: auto; display: block; margin-top: 8px; }
-.cbars text { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; } .cbars text.v { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.cbars text { fill: var(--muted); font-size: 11px; font-family: inherit; } .cbars text.v { fill: var(--ink); font-size: 11px; font-weight: 600; }
 .cbars .b { fill: var(--caf); } .cbars .b.over { fill: var(--warn); } .cbars .lim { stroke: rgba(var(--fg), 0.3); stroke-dasharray: 4 4; }
 .caf-night-row { display: flex; gap: 4px; margin-top: 6px; }
 .caf-night { flex: 1; min-width: 0; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.6875rem; font-weight: 600; border: 1px solid; }
 .caf-night.good { background: rgba(var(--good-rgb), 0.12); border-color: rgba(var(--good-rgb), 0.4); } .caf-night.mid { background: rgba(var(--c-rgb), 0.12); border-color: rgba(var(--c-rgb), 0.4); } .caf-night.bad { background: rgba(var(--warn-rgb), 0.14); border-color: rgba(var(--warn-rgb), 0.45); }
 .caf-nights { margin-top: 10px; }
 .heat { width: 100%; height: auto; display: block; margin-top: 8px; touch-action: manipulation; }
-.heat text { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; } .heat .hit { cursor: pointer; }
+.heat text { fill: var(--muted); font-size: 11px; font-family: inherit; } .heat .hit { cursor: pointer; }
 .heat-legend { display: flex; align-items: center; gap: 4px; margin-top: 6px; } .heat-legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; } .heat-legend span:first-child { margin-right: 2px; } .heat-legend span:last-child { margin-left: 4px; }
 .heat-detail { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.9375rem; } .heat-detail .btn.ghost { min-width: 44px; font-size: 1.375rem; }
 .caf-pill { gap: 4px; }
@@ -388,7 +386,7 @@ label.sw input:checked::after { transform: translateX(18px); }
 .tl-pill.ok { background: rgba(var(--good-rgb), 0.12); color: var(--good); }
 .tl-pill.warn { background: rgba(var(--warn-rgb), 0.12); color: var(--warn); }
 .tl-curve { width: 100%; height: auto; display: block; }
-.tl-curve text { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; }
+.tl-curve text { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .tl-curve .tl-bedtxt { fill: var(--lilac); }
 .tl-sleep { fill: var(--lilac); fill-opacity: 0.13; }
 .tl-bedline { stroke: var(--lilac); stroke-width: 1.5; }
@@ -545,14 +543,14 @@ p, .info-body, .info-src, .sp-hint, .caf-note, .refs li { text-align: justify; -
 .hero-foot { font-size: 0.6875rem; color: var(--muted); text-align: center; margin-top: 12px; }
 .hero .gear { top: 14px; width: 36px; height: 36px; }
 .hero .sf-row { margin-top: 12px; }
-.info-i.warn { background: rgba(var(--warn-rgb), 0.16); color: var(--warn); font: 700 16px/1 'Sora', sans-serif; }
+.info-i.warn { background: rgba(var(--warn-rgb), 0.16); color: var(--warn); font: 700 16px/1 -apple-system, BlinkMacSystemFont, sans-serif; }
 .hm-h > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .info-pts > div { text-align: justify; hyphens: auto; }
 
 /* Tracker-Kartenfuß (C4): Plus auf der Trennlinie, Details klappbar */
 .tk-div { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
 .tk-div::before, .tk-div::after { content: ''; flex: 1; height: 1px; background: rgba(var(--fg), 0.10); }
-.tk-plus { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; border: 0; background: var(--caf); color: var(--on-col); font: 300 26px/1 'Sora', sans-serif; display: grid; place-items: center; padding: 0 0 2px; cursor: pointer; box-shadow: 0 4px 14px rgba(var(--caf-rgb), 0.3); -webkit-tap-highlight-color: transparent; }
+.tk-plus { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; border: 0; background: var(--caf); color: var(--on-col); font: 300 26px/1 -apple-system, BlinkMacSystemFont, sans-serif; display: grid; place-items: center; padding: 0 0 2px; cursor: pointer; box-shadow: 0 4px 14px rgba(var(--caf-rgb), 0.3); -webkit-tap-highlight-color: transparent; }
 .alc .tk-plus { background: var(--alc); box-shadow: 0 4px 14px rgba(var(--alc-rgb), 0.3); }
 .tk-sum { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.8125rem; padding: 4px 2px; min-height: 36px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tk-sum b { font-weight: 600; } .tk-sum .tk-v { color: var(--caf); } .alc .tk-sum .tk-v { color: var(--alc); } .tk-sum .bad { color: var(--warn); }
@@ -593,7 +591,7 @@ h2.ct { font-size: 0.8125rem; font-weight: 400; color: var(--muted); margin: 0; 
 
 
 /* Supplements: eine Karte mit Hervorhebung, Katalog, Info-Stufen */
-.card.supp.due { border-color: rgba(var(--warn-rgb), 0.5); background: linear-gradient(160deg, rgba(var(--warn-rgb), 0.10), rgba(var(--warn-rgb), 0.02)); }
+.card.supp.due { box-shadow: inset 3px 0 0 var(--warn); } /* fällig: schmaler Streifen in Warnfarbe statt getönter Karte */
 .supp-head { align-items: center; }
 .supp-acts { display: flex; gap: 6px; align-items: center; }
 .supp-acts .btn { min-height: 34px; padding: 0 12px; font-size: 0.8125rem; border-radius: 11px; }
@@ -678,7 +676,7 @@ h2.ct { font-size: 0.8125rem; font-weight: 400; color: var(--muted); margin: 0; 
 .iw-grid { stroke: rgba(var(--fg), 0.07); stroke-width: 1; }
 .iw-trend { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .iw-dot { fill: var(--muted); opacity: 0.75; }
-.iw-lab { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; }
+.iw-lab { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .iw-rng { margin-top: 8px; }
 .ie-cmp { margin-top: 10px; border-top: 1px solid var(--line); }
 .ie-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
@@ -704,29 +702,29 @@ h2.ct { font-size: 0.8125rem; font-weight: 400; color: var(--muted); margin: 0; 
 
 /* Hell-Modus: dieselben Variablen, dunklere Akzentfarben für genug Kontrast auf Weiß */
 :root[data-theme="light"] {
-  --bg: #F3F5F9; --ink: #111827; --ink-2: #2B3443; --muted: #5B6576; --muted-rgb: 91, 101, 118;
-  --fg: 15, 23, 38; --panel: #FFFFFF; --panel-2: #EEF1F6; --line: rgba(15, 23, 38, 0.09); --line-strong: rgba(15, 23, 38, 0.16);
-  --accent: #087E8C; --accent-rgb: 8, 126, 140; --accent-ink: #FFFFFF; --accent-soft: rgba(8, 126, 140, 0.12); --on-col: #FFFFFF;
-  --warn: #C8551F; --warn-rgb: 200, 85, 31; --p: #3D6FD9; --p-rgb: 61, 111, 217; --c: #B7800F; --c-rgb: 183, 128, 15; --f: #C2509E; --f-rgb: 194, 80, 158;
-  --fi: #087E8C; --su: #C8551F; --water: #2F78D6; --water-rgb: 47, 120, 214; --caf: #A8711E; --caf-rgb: 168, 113, 30;
-  --good: #13896B; --good-rgb: 19, 137, 107; --lilac: #6B57D6; --lilac-rgb: 107, 87, 214; --alc: #8A55C2; --alc-rgb: 138, 85, 194;
-  --placeholder: #8A93A3; --dim: #A3ACBA; --menu: #FFFFFF; --sheet: #FFFFFF; --hole: #FFFFFF; --bar: rgba(255, 255, 255, 0.92); --tile-bg: #FFFFFF;
+  --bg: #F2F2F7; --ink: #000000; --ink-2: #1C1C1E; --muted: #6C6C70; --muted-rgb: 108, 108, 112;
+  --fg: 0, 0, 0; --panel: #FFFFFF; --panel-2: #E9E9EE; --line: #D8D8DC; --line-strong: #C6C6CA;
+  --accent: #1C1F23; --accent-rgb: 28, 31, 35; --accent-ink: #FFFFFF; --accent-soft: rgba(28, 31, 35, 0.10); --on-col: #FFFFFF;
+  --warn: #B25000; --warn-rgb: 178, 80, 0; --p: #1C1F23; --p-rgb: 28, 31, 35; --c: #5E636B; --c-rgb: 94, 99, 107; --f: #8E939B; --f-rgb: 142, 147, 155;
+  --fi: #1C1F23; --su: #B25000; --water: #0B6BD0; --water-rgb: 11, 107, 208; --caf: #9A5F0E; --caf-rgb: 154, 95, 14;
+  --good: #0E7F64; --good-rgb: 14, 127, 100; --lilac: #4A54C9; --lilac-rgb: 74, 84, 201; --alc: #7F3DBF; --alc-rgb: 127, 61, 191;
+  --placeholder: #8A8A8E; --dim: #AEAEB2; --menu: #FFFFFF; --sheet: #FFFFFF; --hole: #FFFFFF; --bar: #F2F2F7; --tile-bg: #FFFFFF;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="auto"] {
-    --bg: #F3F5F9; --ink: #111827; --ink-2: #2B3443; --muted: #5B6576; --muted-rgb: 91, 101, 118;
-    --fg: 15, 23, 38; --panel: #FFFFFF; --panel-2: #EEF1F6; --line: rgba(15, 23, 38, 0.09); --line-strong: rgba(15, 23, 38, 0.16);
-    --accent: #087E8C; --accent-rgb: 8, 126, 140; --accent-ink: #FFFFFF; --accent-soft: rgba(8, 126, 140, 0.12); --on-col: #FFFFFF;
-    --warn: #C8551F; --warn-rgb: 200, 85, 31; --p: #3D6FD9; --p-rgb: 61, 111, 217; --c: #B7800F; --c-rgb: 183, 128, 15; --f: #C2509E; --f-rgb: 194, 80, 158;
-    --fi: #087E8C; --su: #C8551F; --water: #2F78D6; --water-rgb: 47, 120, 214; --caf: #A8711E; --caf-rgb: 168, 113, 30;
-    --good: #13896B; --good-rgb: 19, 137, 107; --lilac: #6B57D6; --lilac-rgb: 107, 87, 214; --alc: #8A55C2; --alc-rgb: 138, 85, 194;
-    --placeholder: #8A93A3; --dim: #A3ACBA; --menu: #FFFFFF; --sheet: #FFFFFF; --hole: #FFFFFF; --bar: rgba(255, 255, 255, 0.92); --tile-bg: #FFFFFF;
+    --bg: #F2F2F7; --ink: #000000; --ink-2: #1C1C1E; --muted: #6C6C70; --muted-rgb: 108, 108, 112;
+    --fg: 0, 0, 0; --panel: #FFFFFF; --panel-2: #E9E9EE; --line: #D8D8DC; --line-strong: #C6C6CA;
+    --accent: #1C1F23; --accent-rgb: 28, 31, 35; --accent-ink: #FFFFFF; --accent-soft: rgba(28, 31, 35, 0.10); --on-col: #FFFFFF;
+    --warn: #B25000; --warn-rgb: 178, 80, 0; --p: #1C1F23; --p-rgb: 28, 31, 35; --c: #5E636B; --c-rgb: 94, 99, 107; --f: #8E939B; --f-rgb: 142, 147, 155;
+    --fi: #1C1F23; --su: #B25000; --water: #0B6BD0; --water-rgb: 11, 107, 208; --caf: #9A5F0E; --caf-rgb: 154, 95, 14;
+    --good: #0E7F64; --good-rgb: 14, 127, 100; --lilac: #4A54C9; --lilac-rgb: 74, 84, 201; --alc: #7F3DBF; --alc-rgb: 127, 61, 191;
+    --placeholder: #8A8A8E; --dim: #AEAEB2; --menu: #FFFFFF; --sheet: #FFFFFF; --hole: #FFFFFF; --bar: #F2F2F7; --tile-bg: #FFFFFF;
     color-scheme: light;
   }
 }
 /* Statusleiste: Die App nutzt „black-translucent“ (weiße Symbole). Im Hell-Modus liegt deshalb ein dunkles Band dahinter. */
-html.is-light body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: #111827; z-index: 50; pointer-events: none; }
+html.is-light body::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: #000000; z-index: 50; pointer-events: none; }
 html.is-light .card { box-shadow: 0 1px 2px rgba(15, 23, 38, 0.05); }
 html.is-light .info-back, html.is-light #plusSheet .info-back { background: rgba(15, 23, 38, 0.35); }
 
@@ -942,7 +940,7 @@ html:not(.is-light) .sw-c { background: #182031; }
 .ruler { position: relative; height: 46px; margin: 2px 0 10px; touch-action: none; cursor: ew-resize; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .ruler svg { width: 100%; height: 100%; display: block; }
 .ruler line { stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; } .ruler line.b { stroke: var(--ink); stroke-width: 2; }
-.ruler text { fill: var(--muted); font-size: 11px; font-family: 'Sora', sans-serif; }
+.ruler text { fill: var(--muted); font-size: 11px; font-family: inherit; }
 .ruler-p { position: absolute; left: 50%; top: 0; height: 31px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); }
 .amt-step { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .amt-step .btn { min-height: 48px; padding: 0; font-size: 0.9375rem; }
@@ -1005,3 +1003,12 @@ html:not(.is-light) .sw-c { background: #182031; }
 .row > * { min-width: 0; }
 input[type=time], input[type=date] { min-width: 0; max-width: 100%; }
 .supp-badge svg path { stroke: var(--on-col); }
+
+/* =====================================================================
+   Version 2.6.0 – „Apple nativ“ (Design-System, Entscheidung 10.12.2026, Variante B)
+   ===================================================================== */
+.card { border: 0; }
+html.is-light .card { box-shadow: none; }
+.tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.tabbar .tb-plus { border-radius: 18px; }
+.tabbar button[data-tab].active { color: var(--ink); }

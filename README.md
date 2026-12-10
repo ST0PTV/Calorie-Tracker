@@ -34,6 +34,7 @@ Ein schlanker Kalorien-Tracker als Web-App (PWA) fürs iPhone. Er läuft komplet
 - Schnelleintrag (nur kcal)
 - Mahlzeit oder ganzen Tag vom Vortag übernehmen
 - Version 2.0 („Glas 2.0“): Plus-Knopf in der Tab-Leiste (Suche, Scanner, Wasser, Koffein, Gewicht, Supplements, Alkohol), Journal als Tagesverlauf mit Wochenleiste, Tracker-Kacheln, Wischen zum Löschen/Nochmal-Eintragen mit Rückgängig, Mengen-Lineal, Tagesabschluss am Abend, Analytics-Übersicht mit Detailseiten und Jahresansicht, Hell-Modus, Schriftgröße nach iPhone-Einstellung, eigene Icons
+- Version 2.6 („Apple nativ“, wie The Tracker und Workout Tracker): Schwarz/Hellgrau, Anthrazit als einziger Akzent, Makros als Abstufungen davon, Systemschrift statt Sora, deckende Tab-Leiste
 - Magen-Modell (Timeline, im Journal unter „Magen-Modell“): wann was gegessen wurde, Magen-Füllung als grobes Modell mit Schlafzone und Phasen-Balken, Plan-Vorschlag für Uhrzeiten und Portionsgrößen (Verteilung einstellbar); Uhrzeit pro Mahlzeit und optional pro Eintrag
 - Analytics: Übersicht mit Kacheln (7/30/90 Tage), Monatsansicht mit Kalender (grün = ±10 % ums Ziel, gelb darüber, grau deutlich darunter), Auswahlfenster, Ø Makros, Koffein-Heatmap und weiteren Durchschnittswerten
 - Backup-Export und -Import mit Erinnerung nach 7 Tagen. Seit 2.5.0 mit Kopf `{ app, schemaVersion, exportedAt, data }` wie in den anderen Apps; Backups älterer Versionen (ohne Kopf) bleiben importierbar. Der Import prüft die Datei vorher (Größe, Textlänge, Form) und ersetzt alle Daten erst nach Bestätigung. Tests: `node tools/test_backup.js`
@@ -70,7 +71,6 @@ Für bereits veröffentlichte Versionen gilt die Lizenz dauerhaft. Künftige Ver
 - **Lebensmitteldaten:** Max Rubner-Institut (2025). Bundeslebensmittelschlüssel (BLS), Version 4.0. Karlsruhe. DOI: [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0). Die Datei `data/bls.json` ist ein Auszug (Energie, Makronährstoffe, Ballaststoffe und Zucker je 100 g), erzeugt mit `tools/convert_bls.py`.
 - **Barcode-Daten:** [Open Food Facts](https://world.openfoodfacts.org). Datenbank unter der [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), einzelne Inhalte unter der Database Contents License (DbCL) 1.0. Die Daten werden zur Laufzeit abgefragt und nur auf dem Gerät zwischengespeichert.
 - **Barcode-Erkennung:** [ZXing](https://github.com/zxing-js/library) (`vendor/zxing.min.js`), Apache License 2.0, siehe `vendor/ZXING-LICENSE`.
-- **Schrift:** [Sora](https://github.com/sora-xor/sora-font), SIL Open Font License 1.1, lokal eingebunden (`fonts/`, siehe `fonts/SORA-OFL.txt`), damit beim Öffnen keine Anfrage an externe Server geht.
 
 ## Makro-Presets: Herleitung
 
