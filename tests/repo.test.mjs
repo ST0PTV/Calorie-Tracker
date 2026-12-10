@@ -12,7 +12,7 @@ const ASSETS = [...sw.match(/const ASSETS = \[([\s\S]*?)\];/)[1].matchAll(/'([^'
 const ls = (dir, rx) => readdirSync(join(ROOT, dir)).filter((f) => rx.test(f)).map((f) => `${dir}/${f}`);
 
 test('Service Worker: jede App-Datei steht im Precache', () => {
-  const need = [...ls('js', /\.js$/), ...ls('css', /\.css$/), ...ls('fonts', /\.woff2$/), ...ls('vendor', /\.js$/), ...ls('data', /\.json$/), ...ls('icons', /\.png$/), 'index.html', 'manifest.webmanifest'];
+  const need = [...ls('js', /\.js$/), ...ls('css', /\.css$/), ...ls('vendor', /\.js$/), ...ls('data', /\.json$/), ...ls('icons', /\.png$/), 'index.html', 'manifest.webmanifest'];
   const missing = need.filter((f) => !ASSETS.includes(f));
   assert.deepEqual(missing, [], 'in sw.js ASSETS eintragen und CACHE erhöhen');
 });

@@ -17,7 +17,7 @@ function applyTheme() {
   root.dataset.theme = state.theme || 'auto';
   const light = themeIsLight();
   root.classList.toggle('is-light', light);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#F3F5F9' : '#0D1320';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#F2F2F7' : '#000000';
 }
 if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme); } catch (e) { /* ältere Browser */ } }
 /* Textgröße: Safari kennt die Schrift „-apple-system-body“, deren Größe der iPhone-Einstellung folgt (Standard 17 px).
