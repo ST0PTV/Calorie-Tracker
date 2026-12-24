@@ -31,6 +31,55 @@ test('Kaputte Daten im Speicher gehen beim nächsten Speichern nicht verloren', 
   assert.equal([...a.ls.m.values()].includes('{kaputt'), true);
 });
 
+test('Zweites unlesbares Laden: auch der neue Stand bleibt erhalten', async () => {
+  const a = await loadApp({ storage: { 'ct.v1': '{neu kaputt', 'ct.v1.rettung': '{alt kaputt' } });
+  a.run('save()');
+  const all = [...a.ls.m.values()];
+  assert.ok(all.includes('{alt kaputt'), 'alte Kopie unverändert');
+  assert.ok(all.includes('{neu kaputt'), 'neuer Stand gesichert');
+});
+
+test('Derselbe unlesbare Stand wird nur einmal kopiert', async () => {
+  const a = await loadApp({ storage: { 'ct.v1': '{kaputt', 'ct.v1.rettung': '{kaputt' } });
+  assert.equal(a.ls.m.size, 2);
+});
+
+test('Kein Platz für eine weitere Rettungskopie: App speichert nicht über die Rohdaten', async () => {
+  const storage = { 'ct.v1': '{neu', 'ct.v1.rettung': '{1' };
+  for (let i = 2; i <= 9; i++) storage['ct.v1.rettung.' + i] = '{' + i;
+  const a = await loadApp({ storage });
+  a.run('save()');
+  assert.equal(a.ls.getItem('ct.v1'), '{neu');
+});
+
+test('Alle Daten löschen entfernt auch die Rettungskopien, fremde Keys bleiben', async () => {
+  const a = await loadApp({ storage: { 'ct.v1': '{b', 'ct.v1.rettung': '{a', tt_demo: '1' } });
+  a.run('wipeAll()');
+  assert.deepEqual([...a.ls.m.keys()].sort(), ['ct.v1', 'tt_demo']);
+  assert.deepEqual(a.stored().days, {});
+});
+
+// Ein einziger kaputter Teil darf weder den Start noch die Anzeige abbrechen, und Gültiges daneben bleibt.
+test('Kaputte Teile in Listen und Protokollen werden verworfen, Rest bleibt', async () => {
+  const D = '2026-12-09', E = '2026-12-08';
+  const a = await loadApp({ state: {
+    days: { [D]: [null, entry({ id: 'ok' }), 5], [E]: [entry({ id: 'x' })] },
+    custom: [null, { id: 'c1', n: 'Eigenes', k: 100 }], favs: [null], recent: [3], pantry: ['x'],
+    water: { log: { [D]: [250, null, { id: 'w', ml: 300, min: 1 }], [E]: { a: 1 } } },
+    caffeine: { log: { [D]: [null, { id: 'k', min: 480, mg: 90, n: 'Kaffee' }], [E]: 7 } },
+    alcohol: { log: { [D]: [null], [E]: { a: 1 } } },
+    supp: { items: [], log: { [D]: 4, [E]: ['s1', null] } },
+  } });
+  assert.equal(a.run('loadFailed'), false);
+  assert.deepEqual(a.json(`state.days["${D}"].map((e) => e.id)`), ['ok']);
+  assert.deepEqual(a.json('[state.custom.length, state.favs, state.recent, state.pantry]'), [1, [], [], []]);
+  assert.deepEqual(a.json('state.water.log'), { [D]: [250, { id: 'w', ml: 300, min: 1 }] });
+  assert.deepEqual(a.json(`state.caffeine.log["${D}"].map((e) => e.id)`), ['k']);
+  assert.equal(a.run(`state.caffeine.log["${E}"]`), undefined);
+  assert.deepEqual(a.json('state.supp.log'), { [E]: ['s1'] });
+  for (const t of ['diary', 'food', 'history', 'settings']) a.run(`goTab('${t}')`);
+});
+
 test('save() schreibt nur ct.v1 und lässt fremde Keys in Ruhe', async () => {
   const a = await loadApp({ storage: { tt_demo: '1', wt_settings: '{"a":1}', 'rezeptbuch-x': 'y' } });
   a.run('state.theme = "dark"; save()');

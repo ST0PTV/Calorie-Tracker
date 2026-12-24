@@ -7,7 +7,7 @@
     "test": "node --test tests/*.test.mjs",
     "check": "node scripts/check-syntax.mjs",
     "privacy": "sh scripts/privacy-scan.sh",
-    "test:browser": "node tests/browser/check-app.mjs",
+    "test:browser": "node tests/browser/check-app.mjs && node tests/browser/check-review-fixes.mjs",
     "vorab": "node scripts/vorab.mjs"
   }
 }

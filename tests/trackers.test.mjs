@@ -192,6 +192,15 @@ test('Alkohol-Getränk vom Vortag übernehmen hinterlässt keinen verwaisten Ein
   assert.deepEqual(orphans, []);
 });
 
+test('Koffein-Getränk ohne Eintrag im Tracker wird nicht weiterkopiert', async () => {
+  const a = await loadApp({ state: { days: { '2026-12-08': [
+    { id: 'e1', meal: 'snack', grams: 300, cafId: 'weg', src: 'caf', liq: true, n: 'Latte', k: 40 },
+    { id: 'e2', meal: 'snack', grams: 100, src: 'custom', n: 'Keks', k: 400 },
+  ] } } });
+  assert.equal(a.call('copyEntries', '2026-12-08', null), 1);
+  assert.deepEqual(a.json('state.days["2026-12-09"].map((e) => e.n)'), ['Keks']);
+});
+
 /* ---------- Supplements ---------- */
 test('Supplements: täglich, jeden 2. Tag, Wochentage, ab Datum, aus', async () => {
   const a = await loadApp();

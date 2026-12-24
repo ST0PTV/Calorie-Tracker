@@ -10,9 +10,11 @@ const { chromium } = require('playwright');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+let broken = false; // simuliert einen Serverfehler für js/app.js
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const f = p === '/' ? 'index.html' : p;
+  if (broken && p === '/js/app.js') { res.writeHead(503); res.end(); return; }
   try { const b = await readFile(join(ROOT, f)); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0);
@@ -23,7 +25,7 @@ const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails
 const iso = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
 const today = iso(new Date()), yest = iso(new Date(Date.now() - 864e5));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 async function page(seed) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const pg = await ctx.newPage();
@@ -131,6 +133,109 @@ async function page(seed) {
   ok(r.y === 2 && r.t === 0, `Waise heute entfernt und gespeichert, echter Eintrag gestern bleibt (${JSON.stringify(r)})`);
   ok((await pg.textContent('#toast')).includes('1 alte Alkohol'), 'Hinweis mit Anzahl');
   ok(errors.length === 0, `keine Konsolenfehler (${errors.join(' | ')})`);
+  await ctx.close();
+}
+// 7) Rettungskopie bleibt nach Speichern und Neustart erreichbar (Ich → Backup) und lässt sich löschen
+{
+  const { pg, ctx, errors } = await page('{kaputt');
+  pg.on('dialog', (d) => d.accept());
+  await pg.evaluate(() => save()); await pg.reload(); await pg.waitForTimeout(300);
+  ok(await pg.locator('#rescueExp').count() === 0, 'nach Neustart kein Hinweis mehr im Journal');
+  await pg.evaluate(() => goTab('settings'));
+  ok(await pg.locator('[data-rexp]').count() === 1, 'Rettungskopie steht unter „Backup“');
+  const [dl] = await Promise.all([pg.waitForEvent('download'), pg.evaluate(() => document.querySelector('[data-rexp]').click())]);
+  ok(await readFile(await dl.path(), 'utf8') === '{kaputt', 'Sichern liefert die unveränderten Rohdaten');
+  await pg.evaluate(() => document.querySelector('[data-rdel]').click());
+  ok(await pg.locator('[data-rexp]').count() === 0 && await pg.evaluate(() => localStorage.getItem('ct.v1.rettung')) === null, 'Löschen entfernt die Kopie');
+  ok(errors.length === 0, `keine Konsolenfehler (${errors.join(' | ')})`);
+  await ctx.close();
+}
+// 8) Tageswechsel bei offener App: Journal geht mit, ein bewusst gewählter Tag und ein offener Dialog bleiben
+async function overnight(before) {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
+  const pg = await ctx.newPage();
+  await pg.clock.install({ time: new Date('2026-12-08T22:00:00+01:00') });
+  await pg.goto(URL0); await pg.clock.runFor(500);
+  await pg.evaluate(before);
+  await pg.clock.setSystemTime(new Date('2026-12-09T08:00:00+01:00'));
+  await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  return { pg, ctx };
+}
+{
+  let { pg, ctx } = await overnight(() => {});
+  await pg.evaluate(() => waterAdd(currentDate, 250));
+  ok(await pg.evaluate(() => Object.keys(state.water.log).join()) === '2026-12-09', 'Tageswechsel: Eintrag landet auf dem neuen Tag');
+  ok((await pg.textContent('.topbar')).includes('9. Dezember'), 'Tageswechsel: Kopf zeigt den neuen Tag');
+  await ctx.close();
+  ({ pg, ctx } = await overnight(() => { currentDate = '2026-12-05'; render(); }));
+  ok(await pg.evaluate(() => currentDate) === '2026-12-05', 'Tageswechsel: gewählter Tag bleibt');
+  await ctx.close();
+  ({ pg, ctx } = await overnight(() => openQuick('dinner')));
+  ok(await pg.evaluate(() => currentDate) === '2026-12-08', 'Tageswechsel: offener Dialog bleibt auf seinem Tag');
+  await pg.evaluate(() => closeSheet()); await pg.clock.runFor(61000);
+  ok(await pg.evaluate(() => currentDate) === '2026-12-09', 'Tageswechsel: nach dem Schließen neuer Tag');
+  await ctx.close();
+}
+// 9) Kamera: Dialog geschlossen, bevor sie bereit ist → aus; schnell neu geöffnet → genau ein Stream
+{
+  const ctx = await browser.newContext({ serviceWorkers: 'block', permissions: ['camera'] });
+  const pg = await ctx.newPage();
+  await pg.addInitScript(() => {
+    window.streams = []; const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => { await new Promise((r) => setTimeout(r, 300)); const s = await orig(c); window.streams.push(s); return s; };
+  });
+  await pg.goto(URL0);
+  const live = () => pg.evaluate(() => window.streams.filter((s) => s.getTracks().some((t) => t.readyState === 'live')).length);
+  const n = (k) => pg.waitForFunction((x) => window.streams.length >= x, k);
+  await pg.evaluate(() => { addTab = 'scan'; openAdd('lunch'); closeSheet(); });
+  await n(1); await pg.waitForTimeout(300);
+  ok(await live() === 0, 'Kamera aus nach frühem Schließen');
+  await pg.evaluate(() => { addTab = 'scan'; openAdd('lunch'); closeSheet(); addTab = 'scan'; openAdd('lunch'); });
+  await n(3); await pg.waitForTimeout(300);
+  ok(await live() === 1, 'schnell neu geöffnet: genau ein Stream läuft');
+  await pg.evaluate(() => closeSheet());
+  ok(await live() === 0, 'danach alles aus');
+  await ctx.close();
+}
+// 10) Barcode-Suche: Antwort nach dem Schließen öffnet keinen Dialog, das Produkt bleibt gemerkt. Farben nach Import und Löschen
+{
+  const { pg, ctx } = await page(JSON.stringify({ days: {}, custom: [], theme: 'dark', goalHistory: [{ from: '2026-01-01', goal: 2000 }] }));
+  pg.on('dialog', (d) => d.accept());
+  let go; const asked = new Promise((r) => { go = r; }); let answer;
+  await pg.route(/openfoodfacts/, async (r) => { const wait = new Promise((x) => { answer = x; }); go(); await wait; await r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name: 'Testprodukt', nutriments: { 'energy-kcal_100g': 100 } } }) }); });
+  await pg.evaluate(() => { addTab = 'scan'; openAdd('lunch'); lookupBarcode('4000000000001'); });
+  await asked; await pg.evaluate(() => closeSheet()); answer();
+  await pg.waitForFunction(() => state.offCache['4000000000001']);
+  ok(await pg.evaluate(() => document.querySelector('#sheet').hidden), 'kein Dialog nach dem Schließen');
+  await pg.evaluate(() => goTab('settings'));
+  await pg.setInputFiles('#imp', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ days: {}, custom: [], theme: 'light' })) });
+  await pg.waitForFunction(() => state.theme === 'light');
+  ok(await pg.evaluate(() => document.documentElement.dataset.theme) === 'light', 'Farben gelten sofort nach dem Import');
+  await ctx.close();
+}
+// 11) Analytics: Detailseite zählt nur Tage mit Essen, wie die Übersicht (ein Tag nur mit Kaffee zieht den Schnitt nicht herunter)
+{
+  const ctx = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Europe/Berlin' });
+  const pg = await ctx.newPage();
+  await pg.clock.install({ time: new Date('2026-12-09T10:00:00+01:00') });
+  await pg.addInitScript((s) => localStorage.setItem('ct.v1', s), JSON.stringify({ custom: [], goalHistory: [{ from: '2026-01-01', goal: 2000 }], days: {
+    '2026-12-07': [{ id: 'f', meal: 'lunch', grams: 100, src: 'custom', n: 'Essen', k: 2000, p: 1, c: 1, f: 1 }],
+    '2026-12-08': [{ id: 'c', cafId: 'k', meal: 'snack', grams: 100, src: 'caf', n: 'Kaffee', k: 2, p: 0, c: 0, f: 0 }] },
+  caffeine: { log: { '2026-12-08': [{ id: 'k', min: 480, mg: 90, ml: 100, kcal: 2, tr: true, n: 'Kaffee' }] } } }));
+  await pg.goto(URL0);
+  await pg.evaluate(() => { goTab('history'); histPage = 'cal'; render(); });
+  const txt = await pg.textContent('#view');
+  ok(txt.includes('2.000') && !txt.includes('1.001'), 'Ø Kalorien 2.000 statt 1.001');
+  await ctx.close();
+}
+// 12) Service Worker (sonst in allen Prüfungen blockiert): Serverfehler und offline → App startet aus dem Cache
+{
+  const ctx = await browser.newContext(); const pg = await ctx.newPage();
+  await pg.goto(URL0); await pg.evaluate(() => navigator.serviceWorker.ready);
+  await pg.waitForFunction(() => navigator.serviceWorker.controller); await pg.reload();
+  const runs = () => pg.evaluate(() => typeof state !== 'undefined' && !!document.querySelector('.topbar'));
+  broken = true; await pg.reload(); ok(await runs(), 'app.js mit Fehler 503: App startet aus dem Cache'); broken = false;
+  await ctx.setOffline(true); await pg.reload(); ok(await runs(), 'offline: App startet');
   await ctx.close();
 }
 await browser.close(); server.close();

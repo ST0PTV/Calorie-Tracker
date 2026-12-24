@@ -1,6 +1,6 @@
 /* Service Worker: macht die App offline nutzbar. Speichert nur die App-Dateien,
    keine Nutzerdaten. Bei jeder Änderung an den Dateien CACHE-Version erhöhen. */
-const CACHE = 'ct-cache-v104';
+const CACHE = 'ct-cache-v105';
 const ASSETS = [
   './',
   'index.html',
@@ -28,7 +28,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // 'reload': am Browser-Cache vorbei, sonst können alte Dateien in die neue Version geraten
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -48,8 +49,8 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         // Nur gültige Antworten speichern: Ein 404/500 (z. B. während eines Deploys) würde sonst die gute Kopie ersetzen
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
-        return res;
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }
+        return caches.match(e.request).then((r) => r || res); // Serverfehler: lieber die gute Kopie als eine kaputte App
       })
       .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
   );

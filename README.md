@@ -51,7 +51,7 @@ Keine Abhängigkeiten nötig, nur Node 22.
 - `npm test` – Rechen- und Datenfunktionen (Speicher, Backup-Import, Nährwerte, Portionen, Lebensmittel teilen, Wasser, Koffein, Alkohol, Supplements, Magen-Modell, Gewichtsziel, Repo-Regeln). `tests/helpers/app.mjs` lädt die App-Skripte in Node, mit fester Uhrzeit und Zeitzone Europe/Berlin. Bekannte Fehler stehen als `todo`-Tests darin.
 - `npm run check` – Syntax aller Skripte und vollständiger Offline-Cache in `sw.js`.
 - `npm run privacy` – sucht E-Mail-Adressen, Telefonnummern, Backup-Dateien und eigene Begriffe aus `.privacy-terms.local` (nicht im Repo).
-- `npm run test:browser` – Playwright/Chromium: alle Reiter, Analytics-Seiten, Plus-Menü und Backup-Import, hell/dunkel, 390 und 320 px, mit Screenshots.
+- `npm run test:browser` – Playwright/Chromium: alle Reiter, Analytics-Seiten, Plus-Menü und Backup-Import, hell/dunkel, 390 und 320 px, mit Screenshots. Danach `check-review-fixes.mjs`: Rettungskopie, Tageswechsel, Kamera, Barcode-Suche, Service Worker.
 - `npm run vorab` – Tests, Check und Datenschutz zusammen; mit `-- --browser` zusätzlich der Browser-Check.
 
 ## Installation auf dem iPhone
