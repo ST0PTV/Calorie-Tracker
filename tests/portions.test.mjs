@@ -87,3 +87,18 @@ test('Mehl und Stärke bekommen keine Getreide- oder Kartoffelportion', () => {
   assert.equal(app.callJson('larnPortion', byName('Weizen Vollkornmehl')), null);
   assert.equal(app.callJson('larnPortion', byName('Kartoffelstärke (Kartoffelmehl)')), null);
 });
+
+// Regression 2.6.2: Muster trafen zu viel („Nektar“ in „Nektarine“, „Butter“ in „Buttermilch“) oder zu wenig („Schlagsahne“, „Kabeljaurogen“)
+test('Nektarine, Buttermilch und Sahnejoghurt bekommen ihre Portion', () => {
+  const g = (n) => (app.callJson('larnPortion', byName(n)) || {}).grams;
+  assert.equal(g('Nektarine roh'), 150);
+  assert.equal(g('Buttermilch'), 125);
+  assert.equal(g('Sahnejoghurt mind. 10 % Fett'), 125);
+  assert.equal(g('Joghurt mind. 3,5 % Fett, mit Magermilchpulverzusatz'), 125);
+});
+
+test('Sahne, Milchpulver, Rogen, Chips und Aufstriche bekommen keine fremde Portion', () => {
+  for (const n of ['Schlagsahne mind. 30 % Fett', 'Kaffeesahne mind. 10 % Fett', 'Sauerrahm/Schmand, mind. 20 % Fett', 'Vollmilchpulver', 'Magermilchpulver',
+    'Kabeljaurogen roh', 'Dorschleber roh', 'Sardellenpaste', 'Popcorn ungesüßt', 'Tortillachips (Nachos)', 'Bananenchips frittiert, gesüßt',
+    'Vegetarische Pastete, Brotaufstrich hefebasiert']) assert.equal(app.callJson('larnPortion', byName(n)), null, n);
+});
