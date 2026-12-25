@@ -136,15 +136,20 @@ function normalizeState(data) {
   s.alcohol.log = cleanDays(s.alcohol.log, isObj);
   // Bis 2.4.0 hat „Wie gestern“ Alkohol-Journal-Einträge ohne das Getränk kopiert: unsichtbar, aber mit kcal.
   // Journal-Einträge mit alcId ohne passendes Getränk am selben Tag werden entfernt (einmalig wirksam, danach gibt es keine mehr).
-  orphanAlcRemoved = 0;
-  Object.keys(s.days).forEach((d) => {
-    const ids = new Set((s.alcohol.log[d] || []).map((x) => x.id));
-    const keep = s.days[d].filter((e) => !e.alcId || ids.has(e.alcId));
-    orphanAlcRemoved += s.days[d].length - keep.length;
-    if (keep.length) s.days[d] = keep; else delete s.days[d];
-  });
+  // Dasselbe bei Koffein-Getränken (cafId), die „Wie gestern“ vor 1.37.0 ohne Tracker-Eintrag kopiert hat (seit 2.6.2).
   s.caffeine = Object.assign(CAFF_DEFAULTS(), data.caffeine || {});
   s.caffeine.log = cleanDays(s.caffeine.log, isObj);
+  orphanAlcRemoved = 0; orphanCafRemoved = 0;
+  Object.keys(s.days).forEach((d) => {
+    const alc = new Set((s.alcohol.log[d] || []).map((x) => x.id));
+    const caf = new Set((s.caffeine.log[d] || []).map((x) => x.id));
+    const keep = s.days[d].filter((e) => {
+      if (e.alcId && !alc.has(e.alcId)) { orphanAlcRemoved++; return false; }
+      if (e.cafId && !caf.has(e.cafId)) { orphanCafRemoved++; return false; }
+      return true;
+    });
+    if (keep.length) s.days[d] = keep; else delete s.days[d];
+  });
   // Level-System seit 2.4.0 ausgelagert (Labor in The Tracker). Alte Daten unter s.level bleiben unangetastet.
   // Übernahme aus Versionen ohne Ziel-Historie: bisheriges Ziel gilt ab dem ersten Tagebuch-Tag
   if (!s.goalHistory.length && s.settings.goal != null) {
@@ -213,6 +218,7 @@ function keepRescue(raw) {
 let rescueNow = '';  // Platz der Kopie von diesem Start
 let loadFailed = false;
 let orphanAlcRemoved = 0; // von normalizeState gesetzt: entfernte Alkohol-Einträge ohne Getränk
+let orphanCafRemoved = 0; // ebenso: Koffein-Getränke ohne Eintrag im Koffein-Tracker
 let saveBlocked = false;
 /* Speicherplatz: Safari erlaubt grob 5 MB localStorage pro Origin, geteilt mit den anderen Apps auf st0ptv.github.io.
    Gezählt wird hier nur die Länge des eigenen JSON (Zeichen). Die Schwelle ist eine vorsichtige Annahme, nicht gemessen. */
@@ -2208,7 +2214,10 @@ applyTheme();
 applyTextSize();
 renderTabbar();
 render();
-if (orphanAlcRemoved && !loadFailed) { save(); toast(`${orphanAlcRemoved} alte Alkohol-Einträge ohne Getränk entfernt`); }
+if ((orphanAlcRemoved || orphanCafRemoved) && !loadFailed) {
+  save();
+  toast(`${[orphanAlcRemoved && `${orphanAlcRemoved} alte Alkohol-Einträge`, orphanCafRemoved && `${orphanCafRemoved} alte Koffein-Einträge`].filter(Boolean).join(' und ')} ohne Getränk entfernt`);
+}
 loadBls();
 // Koffein-Pegel altert mit der Zeit: Tagebuch (heute) jede Minute und beim Zurückkehren in die App auffrischen
 function refreshCaffeine() {

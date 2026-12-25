@@ -192,11 +192,38 @@ test('Alkohol-Getränk vom Vortag übernehmen hinterlässt keinen verwaisten Ein
   assert.deepEqual(orphans, []);
 });
 
+test('Verwaiste Koffein-Einträge werden beim Start gelöscht und gespeichert, alles andere bleibt', async () => {
+  const D = '2026-12-07', E = '2026-12-08';
+  const latte = { id: 'e1', meal: 'snack', grams: 300, ref: 'caff:k1', cafId: 'k1', src: 'caff', liq: true, n: 'Latte', k: 40 };
+  const a = await loadApp({ state: {
+    days: {
+      [D]: [latte, { id: 'e2', meal: 'snack', grams: 250, src: 'custom', liq: true, n: 'Energy', k: 45, cf: 32 }],
+      [E]: [Object.assign({}, latte, { id: 'e3' }), { id: 'e4', meal: 'snack', grams: 100, src: 'custom', n: 'Keks', k: 400 }],
+    },
+    // Tracker aus: Einträge mit Gegenstück am selben Tag bleiben trotzdem. E hat nur ein fremdes Getränk.
+    caffeine: { enabled: false, log: { [D]: [{ id: 'k1', min: 480, mg: 90, ml: 300, kcal: 120, tr: true, n: 'Latte' }], [E]: [{ id: 'k2', min: 480, mg: 90, n: 'Kaffee' }] } },
+  } });
+  const ids = (s) => Object.fromEntries(Object.entries(s.days).map(([d, l]) => [d, l.map((e) => e.id)]));
+  assert.deepEqual(ids(a.stored()), { [D]: ['e1', 'e2'], [E]: ['e4'] });
+  assert.equal(a.stored().caffeine.log[E].length, 1, 'Koffein-Tracker unverändert');
+  assert.equal(a.lastToast(), '1 alte Koffein-Einträge ohne Getränk entfernt');
+});
+
+test('Echter Koffein-Eintrag übersteht den Neustart', async () => {
+  const a = await loadApp();
+  a.run(`state.caffeine.log['2026-12-09'] = [{ id: 'k', min: 480, mg: 90, ml: 200, kcal: 60, tr: true, n: 'Latte' }];
+    caffSyncDiary('2026-12-09', state.caffeine.log['2026-12-09'][0]); save()`);
+  const b = await loadApp({ state: a.stored() });
+  assert.equal(b.json('state.days["2026-12-09"]').length, 1, 'echter Eintrag übersteht den Neustart');
+  assert.equal(b.run('orphanCafRemoved'), 0);
+});
+
 test('Koffein-Getränk ohne Eintrag im Tracker wird nicht weiterkopiert', async () => {
-  const a = await loadApp({ state: { days: { '2026-12-08': [
-    { id: 'e1', meal: 'snack', grams: 300, cafId: 'weg', src: 'caf', liq: true, n: 'Latte', k: 40 },
+  const a = await loadApp();
+  a.run(`state.days = { '2026-12-08': [
+    { id: 'e1', meal: 'snack', grams: 300, cafId: 'weg', src: 'caff', liq: true, n: 'Latte', k: 40 },
     { id: 'e2', meal: 'snack', grams: 100, src: 'custom', n: 'Keks', k: 400 },
-  ] } } });
+  ] }`);
   assert.equal(a.call('copyEntries', '2026-12-08', null), 1);
   assert.deepEqual(a.json('state.days["2026-12-09"].map((e) => e.n)'), ['Keks']);
 });
